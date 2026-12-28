@@ -1702,7 +1702,7 @@
     }
 
     async function applyDamageToPlayer(roll, target) {
-      const playerUid = target?.playerUid;
+      const playerUid = target?.playerUid || target?.uid;
       const targetName = target?.name || 'Jogador';
       const damage = Math.max(0, Math.round(Number(roll?.total) || 0));
       if (!state.roomCode || !playerUid || !db) {
@@ -1745,7 +1745,28 @@
         }
         return result;
       } catch (err) {
-        console.error('Erro ao abater dano no jogador:', err);
+        console.error('Erro ao abater dano no jogador (transação):', err);
+        // Fallback direto para o Mestre caso a transação falhe por contenção/regras
+        if (state.currentRole === 'gm') {
+          try {
+            const pRef = doc(playersColRef(state.roomCode), playerUid);
+            const snap = await getDoc(pRef);
+            if (snap.exists()) {
+              const data = snap.data();
+              const cur = parseHpValue(data.hpCurrent);
+              const max = parseHpValue(data.hpMax);
+              if (max !== null && max > 0 && cur !== null) {
+                if (damage <= 0) return { status: 'zero_damage', damage: 0, before: cur, after: cur, targetName };
+                if (cur <= 0) return { status: 'already_zero', damage, before: 0, after: 0, targetName };
+                const after = Math.max(0, cur - damage);
+                await updateDoc(pRef, { hpCurrent: after, lastSeen: Date.now() });
+                return { status: 'applied', damage, before: cur, after, targetName };
+              }
+            }
+          } catch (fallbackErr) {
+            console.error('Falha no fallback de dano no jogador:', fallbackErr);
+          }
+        }
         showToast(`Não foi possível abater dano em ${targetName}.`, 'error');
         return { status: 'error', damage, before: null, after: null, targetName };
       }
@@ -4478,15 +4499,11 @@
     }
 
     async function sendRoll(rollData) {
-      if (!state.roomCode || !state.user || !db) return;
-
-      let localPrivateDamageNote = null;
-
-      // Abate automático do resultado na vida do alvo quando Tipo de rolagem = Dano
       if (rollData.label === 'Dano' && rollData.autoApplyDamage) {
-        if (rollData.targetType === 'player' && rollData.targetPlayerId) {
+        const targetPlayerUid = rollData.targetPlayerId || rollData.targetUid;
+        if (rollData.targetType === 'player' && targetPlayerUid) {
           const res = await applyDamageToPlayer(rollData, {
-            playerUid: rollData.targetPlayerId,
+            playerUid: targetPlayerUid,
             name: rollData.targetName
           });
           rollData.damageAmount = res.damage;
