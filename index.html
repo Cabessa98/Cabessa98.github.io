@@ -4499,6 +4499,11 @@
     }
 
     async function sendRoll(rollData) {
+      if (!state.roomCode || !state.user || !db) return;
+
+      let localPrivateDamageNote = null;
+
+      // Abate automático do resultado na vida do alvo quando Tipo de rolagem = Dano
       if (rollData.label === 'Dano' && rollData.autoApplyDamage) {
         const targetPlayerUid = rollData.targetPlayerId || rollData.targetUid;
         if (rollData.targetType === 'player' && targetPlayerUid) {
@@ -4836,12 +4841,6 @@
         await clearRoomHistory();
       });
 
-      // Delegação de clique para reações com emotes (no histórico e no último resultado)
-      document.addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-react-roll][data-react-emoji]');
-        if (!btn) return;
-        toggleRollReaction(btn.dataset.reactRoll, btn.dataset.reactEmoji);
-      });
       // Delegação de clique para reações com emotes (no histórico e no último resultado)
       document.addEventListener('click', (e) => {
         const btn = e.target.closest('[data-react-roll][data-react-emoji]');
