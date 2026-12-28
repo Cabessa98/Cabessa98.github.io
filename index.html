@@ -1791,54 +1791,79 @@
 
       rolls.forEach((roll) => {
         if (!roll || !roll.id || roll.label !== 'Dano' || !roll.autoApplyDamage) return;
-        if (roll.targetType !== 'monster') return;
+        if (roll.targetType !== 'monster' && roll.targetType !== 'player') return;
         if (resolveDamageOutcome(roll)) return;
         if (state.pendingDamageEvaluations.has(roll.id)) return;
         if (state.processedDamageRollIds.includes(roll.id)) return;
         if (now - (roll.createdAt || 0) > AUTO_EVAL_MAX_AGE_MS) return;
 
-        const monster = findMatchingMonsterForRoll(roll);
-        if (!monster) return;
+        if (roll.targetType === 'monster') {
+          const monster = findMatchingMonsterForRoll(roll);
+          if (!monster) return;
 
-        // Trava antes de qualquer operação assíncrona para evitar loop infinito caso updateDoc falhe
+          state.pendingDamageEvaluations.add(roll.id);
+          state.processedDamageRollIds.push(roll.id);
+          if (state.processedDamageRollIds.length > 100) {
+            state.processedDamageRollIds = state.processedDamageRollIds.slice(-100);
+          }
+
+          const res = applyDamageToMonster(roll, monster);
+          if (!res) return;
+
+          const idx = state.monsters.findIndex((m) => m.id === monster.id);
+          const displayName = (monster.name || '').trim() || `Monstro #${idx + 1}`;
+          state.privateDamageOutcomes[roll.id] = { status: res.publicStatus, amount: res.damage };
+          updatedAny = true;
+
+          if (res.status === 'applied') {
+            recordPrivateDamageNote(roll.id, res.before, res.after);
+            showToast(
+              `${roll.playerName || 'Jogador'} causou ${res.damage} de dano em ${displayName} (${res.before} → ${res.after} PV)!`,
+              'warning'
+            );
+          } else if (res.status === 'already_zero') {
+            recordPrivateDamageNote(roll.id, 0, 0);
+          }
+
+          saveMonsterState(true);
+          publishRollOutcome(
+            roll.id,
+            { damageStatus: res.publicStatus, damageAmount: res.damage, targetType: 'monster', targetName: displayName },
+            { damageStatus: res.publicStatus, damageAmount: res.damage }
+          );
+          return;
+        }
+
+        // === ALVO JOGADOR ===
+        const player = findMatchingPlayerForRoll(roll);
+        if (!player) return;
+
         state.pendingDamageEvaluations.add(roll.id);
         state.processedDamageRollIds.push(roll.id);
         if (state.processedDamageRollIds.length > 100) {
           state.processedDamageRollIds = state.processedDamageRollIds.slice(-100);
         }
 
-        const res = applyDamageToMonster(roll, monster);
-        if (!res) return;
-
-        const idx = state.monsters.findIndex((m) => m.id === monster.id);
-        const displayName = (monster.name || '').trim() || `Monstro #${idx + 1}`;
-        state.privateDamageOutcomes[roll.id] = { status: res.publicStatus, amount: res.damage };
-        updatedAny = true;
-
-        if (res.status === 'applied') {
-          recordPrivateDamageNote(roll.id, res.before, res.after);
-          showToast(
-            `${roll.playerName || 'Jogador'} causou ${res.damage} de dano em ${displayName} (${res.before} → ${res.after} PV)!`,
-            'warning'
-          );
-        } else if (res.status === 'already_zero') {
-          recordPrivateDamageNote(roll.id, 0, 0);
-        }
-
-        saveMonsterState(true);
-        publishRollOutcome(
-          roll.id,
-          {
-            damageStatus: res.publicStatus,
-            damageAmount: res.damage,
-            targetType: 'monster',
-            targetName: displayName
-          },
-          {
-            damageStatus: res.publicStatus,
-            damageAmount: res.damage
+        applyDamageToPlayer(roll, player).then((res) => {
+          if (!res) return;
+          state.privateDamageOutcomes[roll.id] = { status: res.status, amount: res.damage };
+          if (res.status === 'applied') {
+            recordPrivateDamageNote(roll.id, res.before, res.after);
+            showToast(
+              `${roll.playerName || 'Jogador'} causou ${res.damage} de dano em ${res.targetName} (${res.before} → ${res.after} PV)!`,
+              'warning'
+            );
           }
-        );
+          publishRollOutcome(
+            roll.id,
+            { damageStatus: res.status, damageAmount: res.damage, targetType: 'player', targetName: res.targetName },
+            { damageStatus: res.status, damageAmount: res.damage }
+          );
+          renderHistory(state.latestRolls);
+        }).catch((err) => {
+          console.error('Falha ao abater dano no jogador:', err);
+          state.pendingDamageEvaluations.delete(roll.id);
+        });
       });
 
       if (updatedAny) {
