@@ -4526,9 +4526,7 @@
           }
         } else if (rollData.targetType === 'monster') {
           if (state.currentRole === 'gm') {
-            const matchedMonster = rollData.targetMonsterId
-              ? state.monsters.find((m) => m.id === rollData.targetMonsterId)
-              : null;
+            const matchedMonster = findMatchingMonsterForRoll(rollData) || getActiveMonster();
             if (matchedMonster) {
               const idx = state.monsters.findIndex((m) => m.id === matchedMonster.id);
               const displayName = (matchedMonster.name || '').trim() || `Monstro #${idx + 1}`;
@@ -4546,6 +4544,8 @@
                   showToast(`Defina a vida de "${displayName}" para abater o dano automaticamente.`, 'info');
                 }
               }
+            } else {
+              showToast(`Monstro "${rollData.targetName || 'alvo'}" não encontrado na lista do Mestre.`, 'warning');
             }
           } else {
             showToast(`Dano enviado contra ${rollData.targetName}. Aguardando o Mestre abater na vida do monstro.`, 'info');
@@ -4571,8 +4571,11 @@
           }
         }
       } catch (err) {
-        console.error(err);
-        showToast('Erro ao enviar rolagem para a sala.', 'error');
+        console.error('Erro ao enviar rolagem:', err);
+        state.rollTimestamps.pop();
+        updateRollLimitUI();
+        const code = err?.code ? ` (${err.code})` : '';
+        showToast(`Falha ao salvar rolagem no Firestore${code}. Verifique as regras do banco.`, 'error');
       }
     }
 
