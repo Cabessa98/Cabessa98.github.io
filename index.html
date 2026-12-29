@@ -841,6 +841,21 @@
                   class="w-3.5 h-3.5 rounded accent-orange-500 cursor-pointer" />
                 Abater resultado automaticamente da vida do alvo
               </label>
+              <div id="damage-multiplier-wrapper" class="hidden mt-2.5">
+                <span class="block text-[10px] font-semibold uppercase tracking-wider text-orange-300/90 mb-1.5">Ajuste
+                  de dano</span>
+                <div id="damage-multiplier-selector"
+                  class="grid grid-cols-3 gap-1.5 bg-obsidian p-1 rounded-xl border border-slate-800">
+                  <button data-dmg-mult="1" type="button"
+                    class="dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition">Normal
+                    (1x)</button>
+                  <button data-dmg-mult="2" type="button"
+                    class="dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition">Dobro (×2)</button>
+                  <button data-dmg-mult="0.5" type="button"
+                    class="dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition">Metade
+                    (÷2)</button>
+                </div>
+              </div>
               <p id="target-privacy-note" class="hidden text-[11px] text-amber-300/90 mt-1.5"></p>
             </div>
 
@@ -1115,6 +1130,7 @@
       lastRollOutcomesKey: '',
       lastRollReactionsKey: '',
       autoApplyDamage: true,
+      damageMultiplier: 1, // 1 | 2 | 0.5 (usado quando Tipo de rolagem = Dano)
       selectedTargetValue: '',
       lastTargetOptionsKey: '',
       lastPlayersAcKey: '',
@@ -1934,9 +1950,21 @@
       if (mode === 'disadvantage') modeLabel = ' (Desvantagem)';
 
       const modStr = mod === 0 ? '' : (mod > 0 ? ` + ${mod}` : ` - ${Math.abs(mod)}`);
-      const expression = `${qty}d${sides}${modeLabel}${modStr}`;
       const cleanLabel = String(label || '').trim();
       const canHaveTarget = isTargetAction(cleanLabel) && target;
+
+      // Aplica multiplicador de dano (×2 ou ÷2 arredondado para baixo)
+      const appliedDmgMult = cleanLabel === 'Dano' ? (state.damageMultiplier || 1) : 1;
+      let finalTotal = total;
+      let multSuffix = '';
+      if (appliedDmgMult === 2) {
+        finalTotal = total * 2;
+        multSuffix = ' ×2';
+      } else if (appliedDmgMult === 0.5) {
+        finalTotal = Math.floor(total / 2);
+        multSuffix = ' ÷2';
+      }
+      const expression = `${qty}d${sides}${modeLabel}${modStr}${multSuffix}`;
 
       return {
         qty,
@@ -1948,7 +1976,8 @@
         keptValues: keptSet.values,
         discardedValues: discardedSet ? discardedSet.values : [],
         subtotal: keptSet.sum,
-        total,
+        damageMultiplier: appliedDmgMult,
+        total: finalTotal,
         isCrit,
         isFail,
         targetType: canHaveTarget ? target.type : null,
@@ -2140,6 +2169,18 @@
           btn.className = 'mode-btn py-2 px-2 rounded-lg text-xs font-semibold transition bg-indigo-600/25 text-indigo-200 border border-indigo-500/40';
         } else {
           btn.className = 'mode-btn py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
+        }
+      });
+    }
+
+    function renderDamageMultiplierSelector() {
+      document.querySelectorAll('.dmg-mult-btn').forEach((btn) => {
+        const val = parseFloat(btn.dataset.dmgMult);
+        const active = val === state.damageMultiplier;
+        if (active) {
+          btn.className = 'dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-bold transition bg-orange-500/25 text-orange-200 border border-orange-500/50';
+        } else {
+          btn.className = 'dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
         }
       });
     }
@@ -2375,6 +2416,7 @@
     }
 
     function renderTargetSelector() {
+      const damageMultWrap = el('damage-multiplier-wrapper');
       const wrapper = el('target-selector-wrapper');
       const targetSelect = el('input-target');
       const hintBadge = el('target-hint-badge');
@@ -2385,12 +2427,16 @@
       if (!isTargetAction(label)) {
         wrapper.classList.add('hidden');
         if (damageToggleWrap) damageToggleWrap.classList.add('hidden');
+        if (damageMultWrap) damageMultWrap.classList.add('hidden');
         return;
       }
 
       wrapper.classList.remove('hidden');
       if (damageToggleWrap) {
         damageToggleWrap.classList.toggle('hidden', label !== 'Dano');
+      }
+      if (damageMultWrap) {
+        damageMultWrap.classList.toggle('hidden', label !== 'Dano');
       }
 
       const style = getTargetActionStyle(label);
@@ -2652,6 +2698,10 @@
       if (roll.mod && roll.mod !== 0) {
         chips.push(`<span class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs font-mono font-semibold text-amber-300">${roll.mod > 0 ? '+' + roll.mod : roll.mod}</span>`);
       }
+      if (roll.damageMultiplier === 2 || roll.damageMultiplier === 0.5) {
+        const multLabel = roll.damageMultiplier === 2 ? '×2' : '÷2';
+        chips.push(`<span class="px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-xs font-mono font-bold text-orange-300">${multLabel}</span>`);
+      }
       breakdownEl.innerHTML = chips.join('');
 
 
@@ -2762,6 +2812,9 @@
         const keptHtml = (r.keptValues || []).map((v) => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[11px] font-semibold">${v}</span>`).join('');
         const discHtml = (r.discardedValues || []).map((v) => `<span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-500 font-mono text-[11px] line-through">${v}</span>`).join('');
         const modHtml = r.mod ? `<span class="text-[11px] font-mono text-amber-400/90 font-semibold">${r.mod > 0 ? '+' + r.mod : r.mod}</span>` : '';
+        const multHtml = (r.damageMultiplier === 2 || r.damageMultiplier === 0.5)
+          ? `<span class="px-1.5 py-0.5 rounded bg-orange-500/15 border border-orange-500/35 text-[11px] font-mono font-bold text-orange-300">${r.damageMultiplier === 2 ? '×2' : '÷2'}</span>`
+          : '';
 
         return `
           <div class="animate-feed-in rounded-xl border ${borderClass} px-3.5 py-3 flex items-center justify-between gap-3">
@@ -2787,6 +2840,7 @@
                 ${keptHtml}
                 ${discHtml}
                 ${modHtml}
+                ${multHtml}
               </div>
               <div class="pt-1.5">
                 ${buildReactionsBarHtml(r.id, false)}
@@ -3297,6 +3351,14 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-2">
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Vida máxima</label>
+            <div class="flex items-center bg-slate-950/80 border border-slate-700/80 rounded-xl p-1 focus-within:border-amber-500/60 transition">
+              <input data-el="m-hp-max" type="number" min="0" max="9999" inputmode="numeric" placeholder="Ex: 100"
+                class="w-full h-8 px-2 bg-transparent text-center font-mono font-bold text-sm text-slate-200 placeholder-slate-600 focus:outline-none" />
+            </div>
+          </div>
+
           <div class="md:col-span-3">
             <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Vida atual</label>
             <div class="flex items-center bg-slate-950/80 border border-slate-700/80 rounded-xl p-1 focus-within:border-rose-500/60 transition">
@@ -3306,14 +3368,6 @@
                 class="w-full min-w-0 bg-transparent text-center font-mono font-bold text-sm text-slate-100 placeholder-slate-600 focus:outline-none" />
               <button data-el="m-hp-plus" type="button" aria-label="Aumentar vida atual"
                 class="w-8 h-8 rounded-lg hover:bg-slate-800 text-emerald-300 font-bold text-base transition active:scale-95 shrink-0">+</button>
-            </div>
-          </div>
-
-          <div class="md:col-span-2">
-            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Vida máxima</label>
-            <div class="flex items-center bg-slate-950/80 border border-slate-700/80 rounded-xl p-1 focus-within:border-amber-500/60 transition">
-              <input data-el="m-hp-max" type="number" min="0" max="9999" inputmode="numeric" placeholder="Ex: 100"
-                class="w-full h-8 px-2 bg-transparent text-center font-mono font-bold text-sm text-slate-200 placeholder-slate-600 focus:outline-none" />
             </div>
           </div>
 
@@ -3610,13 +3664,13 @@
           <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5">
             <div class="flex items-center gap-1">
               <span data-el="hp-heart" class="inline-flex items-center shrink-0 mr-0.5 transition-colors duration-300">${HEART_SVG}</span>
-              <input data-el="hp-cur" type="number" min="0" max="9999" inputmode="numeric" placeholder="Atual"
-                title="Sua vida atual" aria-label="Vida atual do personagem"
-                class="w-14 px-1.5 py-1 rounded-md bg-slate-950/80 border border-slate-700/70 focus:border-slate-300 focus:outline-none text-center font-mono font-bold text-xs text-slate-100 placeholder-slate-500 transition" />
-              <span class="text-slate-400 font-mono text-xs select-none">/</span>
               <input data-el="hp-max" type="number" min="0" max="9999" inputmode="numeric" placeholder="Máx"
                 title="Sua vida máxima" aria-label="Vida máxima do personagem"
                 class="w-14 px-1.5 py-1 rounded-md bg-slate-950/80 border border-slate-700/70 focus:border-slate-300 focus:outline-none text-center font-mono font-bold text-xs text-slate-200 placeholder-slate-500 transition" />
+              <span class="text-slate-400 font-mono text-xs select-none">/</span>
+              <input data-el="hp-cur" type="number" min="0" max="9999" inputmode="numeric" placeholder="Atual"
+                title="Sua vida atual" aria-label="Vida atual do personagem"
+                class="w-14 px-1.5 py-1 rounded-md bg-slate-950/80 border border-slate-700/70 focus:border-slate-300 focus:outline-none text-center font-mono font-bold text-xs text-slate-100 placeholder-slate-500 transition" />
               <span class="text-[11px] font-mono font-semibold text-slate-400 select-none ml-0.5">PV</span>
             </div>
             <div class="flex items-center gap-1.5 shrink-0">
@@ -4802,6 +4856,16 @@
         state.autoApplyDamage = Boolean(e.target.checked);
         syncTargetStyleAndNote();
       });
+
+      // Seletor de multiplicador de dano (1x / ×2 / ÷2)
+      document.querySelectorAll('.dmg-mult-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = parseFloat(btn.dataset.dmgMult);
+          state.damageMultiplier = (val === 2 || val === 0.5) ? val : 1;
+          renderDamageMultiplierSelector();
+        });
+      });
+      renderDamageMultiplierSelector();
 
       // Controles privados de Múltiplos Monstros (somente Mestre)
       el('btn-add-monster').addEventListener('click', addMonster);
