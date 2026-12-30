@@ -3613,7 +3613,7 @@
           } else {
             state.activeMonsterIds = state.activeMonsterId ? [state.activeMonsterId] : [];
           }
-          state.showEncounterCondition = bestData.showEncounterCondition !== false; state.showEncounterCondition = bestData.showEncounterCondition !== false;
+          state.showEncounterCondition = bestData.showEncounterCondition !== false;
           state.processedDamageRollIds = Array.isArray(bestData.processedDamageRollIds)
             ? bestData.processedDamageRollIds.slice(-100)
             : [];
@@ -4017,23 +4017,6 @@
       renderGmRollerSelector();
     }
 
-    // Monta apenas dados públicos do monstro em combate (NUNCA inclui PV ou CA numérica)
-    function buildPublicEncounterPayload() {
-      const active = getActiveMonster();
-      if (!active) return null;
-      const idx = state.monsters.findIndex((m) => m.id === active.id);
-      const name = (active.name || '').trim() || `Monstro #${idx + 1}`;
-      const visual = getHpVisualStyle(active.hpCurrent, active.hpMax, 'Derrotado');
-      const showCond = Boolean(state.showEncounterCondition && visual.tone !== 'unknown');
-      return {
-        name,
-        condition: showCond ? visual.statusText : null,
-        tone: showCond ? visual.tone : 'unknown',
-        showCondition: Boolean(state.showEncounterCondition),
-        hasArmorClass: Number.isFinite(active.armorClass),
-        updatedAt: Date.now()
-      };
-    }
     // Monta apenas dados públicos dos monstros em combate (NUNCA inclui PV ou CA numérica)
     function buildPublicEncountersPayload() {
       const actives = getActiveMonsters();
@@ -4121,8 +4104,9 @@
         return `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-base sm:text-lg font-bold text-slate-100 truncate">${escapeHtml(enc.name)}</p>
-            ${condBadge}
-          </div>
+        <!-- Lista de monstros privados do Mestre -->
+        <div id="gm-monsters-list" class="grid grid-cols-1 gap-3 max-h-[460px] overflow-y-auto p-1"></div>
+      </div>
         `;
       }).join('');
 
