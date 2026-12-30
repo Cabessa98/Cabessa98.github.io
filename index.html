@@ -342,13 +342,13 @@
             class="w-full px-4 py-3 rounded-xl bg-obsidian border border-slate-700/80 text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 focus:border-indigo-500 transition text-sm" />
         </div>
 
-        <!-- Papel na Mesa (Mestre vs Jogador) -->
+        <!-- Papel na Mesa (Mestre vs Jogador vs Espectador) -->
         <div>
           <span class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Seu papel na
             mesa</span>
-          <div id="lobby-role-selector" class="grid grid-cols-2 gap-2.5">
+          <div id="lobby-role-selector" class="grid grid-cols-3 gap-2">
             <button type="button" data-role="gm"
-              class="lobby-role-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed">
+              class="lobby-role-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-[0.99] disabled:opacity-45 disabled:cursor-not-allowed">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path d="M2 18h20l-2-9-5 4-3-7-3 7-5-4-2 9z"></path>
@@ -357,12 +357,21 @@
               Mestre
             </button>
             <button type="button" data-role="player"
-              class="lobby-role-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition active:scale-[0.99]">
+              class="lobby-role-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-[0.99]">
               <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
               </svg>
               Jogador
+            </button>
+            <button type="button" data-role="spectator"
+              class="lobby-role-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-[0.99]">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+              Espectador
             </button>
           </div>
           <p id="lobby-gm-status" class="hidden text-[11px] mt-2 flex items-center gap-1.5"></p>
@@ -757,8 +766,25 @@
               class="mt-4 pt-3 border-t border-slate-800/80 hidden flex-wrap items-center justify-center gap-1.5"></div>
           </div>
 
+          <!-- Aviso exibido apenas para Espectador (substitui os controles de rolagem) -->
+          <div id="spectator-readonly-card"
+            class="hidden bg-card/85 backdrop-blur-md border border-slate-700/80 rounded-2xl p-5 text-center space-y-2">
+            <div
+              class="w-10 h-10 rounded-xl bg-slate-800/90 border border-slate-700 mx-auto flex items-center justify-center text-slate-300">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            </div>
+            <h4 class="text-sm font-bold text-slate-100">Modo Espectador</h4>
+            <p class="text-xs text-slate-400">Você está acompanhando o RPG em tempo real. As rolagens, a ordem de turnos
+              e os monstros visíveis aparecem normalmente, mas apenas Jogadores e o Mestre podem rolar dados.</p>
+          </div>
+
           <!-- Controles de Rolagem -->
-          <div class="bg-card/85 backdrop-blur-md border border-slate-800/90 rounded-2xl p-5 space-y-5">
+          <div id="roller-controls-card"
+            class="bg-card/85 backdrop-blur-md border border-slate-800/90 rounded-2xl p-5 space-y-5">
 
             <!-- Seletor exclusivo do Mestre: rolar como Mestre ou em nome de um monstro -->
             <div id="gm-roller-wrapper" class="hidden">
@@ -2203,7 +2229,7 @@
       const monstersBox = el('combat-setup-monsters');
       if (!panel || !playersBox || !monstersBox) return;
 
-      const activePlayers = state.players.filter((p) => p.role !== 'gm');
+      const activePlayers = state.players.filter((p) => p.role !== 'gm' && p.role !== 'spectator');
       playersBox.innerHTML = activePlayers.length === 0
         ? `<p class="text-[11px] text-slate-500">Nenhum jogador online na sala.</p>`
         : activePlayers.map((p) => `
@@ -2626,11 +2652,13 @@
 
         const isActive = state.selectedRole === role && !isDisabled;
         if (isActive && role === 'gm') {
-          btn.className = 'lobby-role-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition active:scale-[0.99] bg-amber-500/15 border-amber-500/80 text-amber-300 ring-1 ring-amber-500/30 shadow-inner';
+          btn.className = 'lobby-role-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-[0.99] bg-amber-500/15 border-amber-500/80 text-amber-300 ring-1 ring-amber-500/30 shadow-inner';
         } else if (isActive && role === 'player') {
-          btn.className = 'lobby-role-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition active:scale-[0.99] bg-red-500/15 border-red-500/80 text-red-300 ring-1 ring-red-500/30 shadow-inner';
+          btn.className = 'lobby-role-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-[0.99] bg-red-500/15 border-red-500/80 text-red-300 ring-1 ring-red-500/30 shadow-inner';
+        } else if (isActive && role === 'spectator') {
+          btn.className = 'lobby-role-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-[0.99] bg-sky-500/15 border-sky-500/80 text-sky-300 ring-1 ring-sky-500/30 shadow-inner';
         } else {
-          btn.className = 'lobby-role-btn flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border text-xs font-semibold transition active:scale-[0.99] bg-obsidian border-slate-700/80 text-slate-400 hover:border-slate-600 hover:text-slate-200 disabled:opacity-45 disabled:cursor-not-allowed';
+          btn.className = 'lobby-role-btn flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition active:scale-[0.99] bg-obsidian border-slate-700/80 text-slate-400 hover:border-slate-600 hover:text-slate-200 disabled:opacity-45 disabled:cursor-not-allowed';
         }
       });
 
@@ -2836,7 +2864,7 @@
       }
 
       const sortedPlayers = [...state.players]
-        .filter((p) => p.role !== 'gm')
+        .filter((p) => p.role !== 'gm' && p.role !== 'spectator')
         .sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
 
       sortedPlayers.forEach((p) => {
@@ -4356,11 +4384,22 @@
       }
     }
 
+    function renderSpectatorUI() {
+      const isSpectator = Boolean(state.roomCode) && state.currentRole === 'spectator';
+      const rollerCard = el('roller-controls-card');
+      const spectatorCard = el('spectator-readonly-card');
+      if (rollerCard) rollerCard.classList.toggle('hidden', isSpectator);
+      if (spectatorCard) spectatorCard.classList.toggle('hidden', !isSpectator);
+    }
+
     function createOtherOrGmChip(p, isMe) {
       const isGm = p.role === 'gm';
+      const isSpectator = p.role === 'spectator';
       const badgeHtml = isGm
         ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider shrink-0">${CROWN_SVG}Mestre</span>`
-        : `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 text-red-300 text-[10px] font-semibold shrink-0">${SHIELD_SVG}Jogador</span>`;
+        : (isSpectator
+          ? `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-300 text-[10px] font-semibold shrink-0">${EYE_SVG}Espectador</span>`
+          : `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 text-red-300 text-[10px] font-semibold shrink-0">${SHIELD_SVG}Jogador</span>`);
 
       const canKick = !isMe && isRoomOwner();
       const kickControlsHtml = canKick
@@ -4382,14 +4421,16 @@
           </span>`
         : '';
 
-      if (isGm) {
+      if (isGm || isSpectator) {
         const chip = document.createElement('span');
         chip.dataset.uid = p.uid;
-        chip.dataset.role = 'gm';
-        chip.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-obsidian border border-amber-500/45 text-xs text-slate-200';
+        chip.dataset.role = isGm ? 'gm' : 'spectator';
+        chip.className = isGm
+          ? 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-obsidian border border-amber-500/45 text-xs text-slate-200'
+          : 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full bg-obsidian border border-sky-500/40 text-xs text-slate-200';
         chip.innerHTML = `
           <span class="w-2 h-2 rounded-full shrink-0 ring-1 ring-white/20" style="background-color: ${escapeHtml(p.color || DEFAULT_PLAYER_COLOR)}"></span>
-          <span class="font-medium truncate max-w-[120px]">${escapeHtml(p.name || 'Mestre')}</span>
+          <span class="font-medium truncate max-w-[120px]">${escapeHtml(p.name || (isGm ? 'Mestre' : 'Espectador'))}</span>
           ${badgeHtml}
           ${isMe ? '<span class="text-[10px] text-slate-400 font-medium">(você)</span>' : ''}
           ${kickControlsHtml}
@@ -4492,9 +4533,9 @@
       }
 
       const sorted = [...activePlayers].sort((a, b) => {
-        const aGm = a.role === 'gm' ? 0 : 1;
-        const bGm = b.role === 'gm' ? 0 : 1;
-        if (aGm !== bGm) return aGm - bGm;
+        const rank = (r) => (r === 'gm' ? 0 : (r === 'spectator' ? 2 : 1));
+        const diff = rank(a.role) - rank(b.role);
+        if (diff !== 0) return diff;
         return (a.joinedAt || 0) - (b.joinedAt || 0);
       });
 
@@ -4502,8 +4543,8 @@
       const list = el('players-list');
       if (list) {
         const existingSelf = list.querySelector('[data-self-hp="true"]');
-        const myIndex = sorted.findIndex((p) => p.uid === state.user?.uid && p.role !== 'gm');
-        const keepSelf = Boolean(existingSelf && myIndex !== -1 && state.currentRole !== 'gm');
+        const myIndex = sorted.findIndex((p) => p.uid === state.user?.uid && p.role === 'player');
+        const keepSelf = Boolean(existingSelf && myIndex !== -1 && state.currentRole === 'player');
 
         Array.from(list.children).forEach((child) => {
           if (!keepSelf || child !== existingSelf) {
@@ -4522,7 +4563,7 @@
         } else {
           sorted.forEach((p) => {
             const isMe = p.uid === state.user?.uid;
-            if (isMe && p.role !== 'gm' && state.currentRole !== 'gm') {
+            if (isMe && p.role === 'player' && state.currentRole === 'player') {
               list.appendChild(createMyPlayerChip(p));
             } else {
               list.appendChild(createOtherOrGmChip(p, isMe));
@@ -4532,12 +4573,13 @@
       }
 
       const playersAcKey = sorted
-        .filter((p) => p.role !== 'gm')
+        .filter((p) => p.role === 'player')
         .map((p) => `${p.uid}:${Number.isFinite(p.armorClass) ? p.armorClass : ''}`)
         .join('|');
       const acChanged = playersAcKey !== state.lastPlayersAcKey;
       state.lastPlayersAcKey = playersAcKey;
 
+      renderSpectatorUI();
       renderTargetSelector();
 
       if (acChanged && state.currentRole === 'gm' && state.latestRolls.length > 0) {
@@ -4630,7 +4672,7 @@
       btn.disabled = true;
       try {
         const code = generateRoomCode();
-        const role = state.selectedRole === 'gm' ? 'gm' : 'player';
+        const role = state.selectedRole === 'gm' ? 'gm' : (state.selectedRole === 'spectator' ? 'spectator' : 'player');
         const rpgSystem = normalizeRpgSystem(state.selectedLobbySystem);
         await setDoc(roomDocRef(code), {
           code,
@@ -4688,7 +4730,7 @@
           return;
         }
 
-        const desiredRole = state.selectedRole === 'gm' ? 'gm' : 'player';
+        const desiredRole = state.selectedRole === 'gm' ? 'gm' : (state.selectedRole === 'spectator' ? 'spectator' : 'player');
         const rRef = roomDocRef(code);
         const pRef = doc(playersColRef(code), state.user.uid);
 
@@ -4730,7 +4772,8 @@
         });
 
         await enterRoom(code, desiredRole, false);
-        showToast(`Você entrou na sala ${code} como ${desiredRole === 'gm' ? 'Mestre' : 'Jogador'}!`, 'success');
+        const roleLabel = desiredRole === 'gm' ? 'Mestre' : (desiredRole === 'spectator' ? 'Espectador' : 'Jogador');
+        showToast(`Você entrou na sala ${code} como ${roleLabel}!`, 'success');
       } catch (err) {
         if (err.message === 'ROOM_NOT_FOUND') {
           setLobbyError('Sala não encontrada. Confira se o código está correto.');
@@ -4889,6 +4932,7 @@
       renderMonsterPanelVisibility();
       renderMonstersList();
       renderPlayerEncounterCard();
+      renderSpectatorUI();
       renderTargetSelector();
       applyRoomTheme(isNewRoom ? state.selectedLobbySystem : 'default');
       renderRoomSystemUI();
@@ -5094,6 +5138,7 @@
       renderRoomSystemUI();
       renderMonsterPanelVisibility();
       renderPlayerEncounterCard();
+      renderSpectatorUI();
       renderTargetSelector();
       resetMainResultCard();
       el('header-room-controls').classList.add('hidden');
@@ -5415,6 +5460,7 @@
 
       // Rolar Dados (botão principal)
       el('btn-roll').addEventListener('click', () => {
+        if (state.currentRole === 'spectator') return;
         if (!consumeRollQuota()) return;
         const label = el('input-label').value;
         const target = getSelectedRollTarget();
@@ -5425,6 +5471,7 @@
       // Fórmula rápida
       el('form-formula').addEventListener('submit', (e) => {
         e.preventDefault();
+        if (state.currentRole === 'spectator') return;
         const errBox = el('formula-error');
         const parsed = parseFormula(el('input-formula').value);
         if (parsed.error) {
