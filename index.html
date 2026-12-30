@@ -553,6 +553,77 @@
         </div>
       </div>
 
+      <!-- Painel Inline do Mestre: Selecionar quem entra em cena no combate -->
+      <div id="combat-setup-panel"
+        class="hidden animate-feed-in bg-card/90 backdrop-blur-md border border-rose-500/45 rounded-2xl p-4 sm:p-5 shadow-xl space-y-4">
+        <div class="flex items-center justify-between gap-3">
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-rose-200">Preparar combate</h3>
+            <p class="text-[11px] text-slate-400 mt-0.5">Selecione os jogadores e monstros que estão em cena. Os
+              selecionados precisarão rolar <strong class="text-slate-200">Iniciativa</strong>.</p>
+          </div>
+          <button id="btn-cancel-combat-setup" type="button"
+            class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-300 transition">
+            Cancelar
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="space-y-2">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Jogadores na sala</span>
+            <div id="combat-setup-players" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+          </div>
+          <div class="space-y-2">
+            <span class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Monstros
+              cadastrados</span>
+            <div id="combat-setup-monsters" class="space-y-1.5 max-h-48 overflow-y-auto pr-1"></div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+          <button id="btn-confirm-start-combat" type="button"
+            class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow-lg shadow-rose-950/40 transition active:scale-95">
+            Iniciar e pedir Iniciativa
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de Ordem de Iniciativa e Turnos (visível para toda a mesa durante o combate) -->
+      <div id="combat-tracker-bar"
+        class="hidden animate-feed-in bg-card/90 backdrop-blur-md border border-rose-500/40 rounded-2xl p-4 sm:p-5 shadow-lg shadow-rose-950/20 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span id="combat-phase-badge"
+              class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-rose-500/20 border border-rose-500/45 text-rose-200">
+              Combate
+            </span>
+            <span id="combat-round-text" class="text-xs font-semibold text-slate-200">Rodada 1</span>
+            <span id="combat-turn-callout" class="text-xs text-slate-400"></span>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-pass-turn" type="button"
+              class="hidden inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition active:scale-95">
+              Passar turno →
+            </button>
+            <button id="btn-end-combat-bar" type="button"
+              class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-rose-500/40 text-rose-300 text-xs font-semibold transition active:scale-95">
+              Encerrar combate
+            </button>
+          </div>
+        </div>
+
+        <!-- Aviso de Iniciativa Obrigatória para o jogador da vez / pendentes -->
+        <div id="combat-initiative-banner"
+          class="hidden rounded-xl border border-amber-500/45 bg-amber-500/15 px-3.5 py-2.5 text-xs text-amber-100 flex items-center justify-between gap-2 flex-wrap">
+          <span id="combat-initiative-banner-text">Role sua <strong>Iniciativa</strong> (d20) para definir a ordem do
+            combate!</span>
+        </div>
+
+        <!-- Lista ordenada de participantes (do 1º ao último) -->
+        <div id="combat-order-list" class="flex items-center gap-2 flex-wrap"></div>
+      </div>
+
       <!-- Painel Privado do Mestre: Múltiplos Monstros (vida e CA privadas; apenas o alvo escolhido aparece aos jogadores) -->
       <div id="gm-monsters-panel"
         class="hidden bg-card/85 backdrop-blur-md border border-amber-500/30 rounded-2xl px-4 py-4 sm:px-5 shadow-lg shadow-amber-950/15 space-y-4">
@@ -604,6 +675,11 @@
                 class="w-3.5 h-3.5 rounded accent-amber-500 cursor-pointer" />
               Mostrar condição
             </label>
+
+            <button id="btn-toggle-combat" type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 text-xs font-semibold transition active:scale-95">
+              Iniciar combate
+            </button>
 
             <button id="btn-add-monster" type="button"
               class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/45 text-amber-200 text-xs font-semibold transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed">
@@ -683,6 +759,24 @@
 
           <!-- Controles de Rolagem -->
           <div class="bg-card/85 backdrop-blur-md border border-slate-800/90 rounded-2xl p-5 space-y-5">
+
+            <!-- Seletor exclusivo do Mestre: rolar como Mestre ou em nome de um monstro -->
+            <div id="gm-roller-wrapper" class="hidden">
+              <label for="input-gm-roller"
+                class="block text-xs font-semibold uppercase tracking-wider text-rose-300 mb-2">
+                Rolando como
+              </label>
+              <div class="relative">
+                <select id="input-gm-roller"
+                  class="w-full appearance-none pl-3.5 pr-10 py-2.5 rounded-xl bg-obsidian border border-rose-500/40 hover:border-rose-400/60 text-slate-100 font-medium focus:outline-none focus:ring-2 focus:ring-rose-500/30 text-sm transition cursor-pointer">
+                </select>
+                <svg class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                  stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+            </div>
 
             <!-- Seletor de Dado (d4 a d100) -->
             <div>
@@ -841,21 +935,6 @@
                   class="w-3.5 h-3.5 rounded accent-orange-500 cursor-pointer" />
                 Abater resultado automaticamente da vida do alvo
               </label>
-              <div id="damage-multiplier-wrapper" class="hidden mt-2.5">
-                <span class="block text-[10px] font-semibold uppercase tracking-wider text-orange-300/90 mb-1.5">Ajuste
-                  de dano</span>
-                <div id="damage-multiplier-selector"
-                  class="grid grid-cols-3 gap-1.5 bg-obsidian p-1 rounded-xl border border-slate-800">
-                  <button data-dmg-mult="1" type="button"
-                    class="dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition">Normal
-                    (1x)</button>
-                  <button data-dmg-mult="2" type="button"
-                    class="dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition">Dobro (×2)</button>
-                  <button data-dmg-mult="0.5" type="button"
-                    class="dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition">Metade
-                    (÷2)</button>
-                </div>
-              </div>
               <p id="target-privacy-note" class="hidden text-[11px] text-amber-300/90 mt-1.5"></p>
             </div>
 
@@ -1029,6 +1108,7 @@
         glow1: 'radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.12), transparent 40%)',
         glow2: 'radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.08), transparent 40%)',
         badgeClasses: 'bg-slate-900 border-slate-700/80 text-slate-300',
+        rollBtnClasses: 'bg-gradient-to-r from-indigo-600 via-indigo-500 to-amber-500 text-white shadow-indigo-950/50',
         dotColor: '#818cf8'
       },
       dnd5e: {
@@ -1039,6 +1119,7 @@
         glow1: 'radial-gradient(circle at 15% 10%, rgba(220, 38, 38, 0.22), transparent 45%)',
         glow2: 'radial-gradient(circle at 85% 90%, rgba(245, 158, 11, 0.18), transparent 45%)',
         badgeClasses: 'bg-red-950/70 border-red-500/45 text-red-200',
+        rollBtnClasses: 'bg-gradient-to-r from-red-700 via-red-600 to-red-700 text-white border border-white/60 shadow-red-950/60',
         dotColor: '#ef4444'
       },
       tormenta20: {
@@ -1049,6 +1130,7 @@
         glow1: 'radial-gradient(circle at 15% 12%, rgba(239, 68, 68, 0.24), transparent 45%)',
         glow2: 'radial-gradient(circle at 85% 88%, rgba(251, 191, 36, 0.18), transparent 42%)',
         badgeClasses: 'bg-rose-950/70 border-amber-500/45 text-amber-200',
+        rollBtnClasses: 'bg-gradient-to-r from-blue-700 via-blue-600 to-blue-700 text-white border border-white/60 shadow-blue-950/60',
         dotColor: '#f59e0b'
       },
       cthulhu: {
@@ -1059,6 +1141,7 @@
         glow1: 'radial-gradient(circle at 18% 12%, rgba(16, 185, 129, 0.20), transparent 45%)',
         glow2: 'radial-gradient(circle at 82% 88%, rgba(20, 184, 166, 0.16), transparent 45%)',
         badgeClasses: 'bg-emerald-950/70 border-emerald-500/40 text-emerald-200',
+        rollBtnClasses: 'bg-gradient-to-r from-emerald-950 via-emerald-700 to-black text-emerald-100 border border-emerald-500/60 shadow-emerald-950/70',
         dotColor: '#10b981'
       },
       ordem: {
@@ -1069,6 +1152,7 @@
         glow1: 'radial-gradient(circle at 15% 10%, rgba(168, 85, 247, 0.24), transparent 45%)',
         glow2: 'radial-gradient(circle at 85% 90%, rgba(225, 29, 72, 0.18), transparent 45%)',
         badgeClasses: 'bg-purple-950/70 border-purple-500/45 text-purple-200',
+        rollBtnClasses: 'bg-gradient-to-r from-black via-neutral-950 to-red-950 text-red-500 border border-red-600/80 shadow-red-950/70',
         dotColor: '#a855f7'
       }
     };
@@ -1112,6 +1196,7 @@
       monsters: [],
       monstersLoaded: false,
       activeMonsterId: null,
+      activeMonsterIds: [],
       showEncounterCondition: true,
       monstersUpdatedAt: 0,
       monsterSaveTimer: null,
@@ -1132,6 +1217,7 @@
       autoApplyDamage: true,
       damageMultiplier: 1, // 1 | 2 | 0.5 (usado quando Tipo de rolagem = Dano)
       selectedTargetValue: '',
+      selectedRollerMonsterId: '', // '' = rolando como Mestre; id = rolando pelo monstro
       lastTargetOptionsKey: '',
       lastPlayersAcKey: '',
       unsubscribeRoom: null,
@@ -1238,8 +1324,14 @@
         : `${theme.overlay}, ${theme.glow1}, ${theme.glow2}, url('MãoComDado.jpeg'), url('MesaPadrão.jpeg')`;
 
       document.documentElement.style.setProperty('--room-bg-layers', layers);
-    }
 
+      // Atualiza as cores do botão principal de rolar dados conforme o tema da sala
+      const rollBtn = el('btn-roll');
+      if (rollBtn) {
+        const baseClasses = 'w-full py-4 px-5 rounded-xl hover:brightness-110 font-bold text-base shadow-lg transition active:scale-[0.985] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2.5';
+        rollBtn.className = `${baseClasses} ${theme.rollBtnClasses}`;
+      }
+    }
     function renderLobbySystemPreview() {
       const selectEl = el('input-lobby-system');
       const dotEl = el('lobby-system-dot');
@@ -1998,11 +2090,78 @@
           (target.type === 'monster' || target.type === 'player')
         ),
         playerId: state.user?.uid || 'local',
+        ...getActiveRollerIdentity(),
+        createdAt: Date.now()
+      };
+    }
+
+    function getActiveRollerIdentity() {
+      if (state.currentRole === 'gm' && state.selectedRollerMonsterId) {
+        const idx = state.monsters.findIndex((m) => m.id === state.selectedRollerMonsterId);
+        if (idx !== -1) {
+          const m = state.monsters[idx];
+          const mName = (m.name || '').trim() || `Monstro #${idx + 1}`;
+          return {
+            playerName: mName,
+            playerColor: '#e11d48',
+            role: 'monster',
+            rollerMonsterId: m.id
+          };
+        }
+      }
+      return {
         playerName: state.playerName,
         playerColor: state.selectedColor,
         role: state.currentRole || 'player',
-        createdAt: Date.now()
+        rollerMonsterId: null
       };
+    }
+
+    function renderGmRollerSelector() {
+      const wrap = el('gm-roller-wrapper');
+      const select = el('input-gm-roller');
+      const pill = el('combat-status-pill');
+      const combatBtn = el('btn-toggle-combat');
+      const isCombatActive = Boolean(state.roomData?.combatActive);
+
+      if (pill) pill.classList.toggle('hidden', !isCombatActive);
+
+      if (combatBtn) {
+        if (isCombatActive) {
+          combatBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-rose-500/50 text-rose-300 text-xs font-semibold transition active:scale-95';
+          combatBtn.textContent = 'Encerrar combate';
+        } else {
+          combatBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/50 text-rose-200 text-xs font-semibold transition active:scale-95';
+          combatBtn.textContent = 'Iniciar combate';
+        }
+      }
+
+      if (!wrap || !select) return;
+      if (state.currentRole !== 'gm') {
+        wrap.classList.add('hidden');
+        state.selectedRollerMonsterId = '';
+        return;
+      }
+
+      wrap.classList.remove('hidden');
+      const currentVal = state.selectedRollerMonsterId;
+      select.innerHTML = `<option value="">Mestre (${escapeHtml(state.playerName || 'você')})</option>`;
+      let stillExists = false;
+
+      state.monsters.forEach((m, idx) => {
+        const name = (m.name || '').trim() || `Monstro #${idx + 1}`;
+        const isActive = m.id === state.activeMonsterId ? ' (Enfrentando)' : '';
+        const opt = document.createElement('option');
+        opt.value = m.id;
+        opt.textContent = `${name}${isActive}`;
+        if (m.id === currentVal) stillExists = true;
+        select.appendChild(opt);
+      });
+
+      if (!stillExists) {
+        state.selectedRollerMonsterId = '';
+      }
+      select.value = state.selectedRollerMonsterId;
     }
 
     // Validação de fórmula rápida (ex: 2d6+3, 1d20-1, d20)
@@ -2026,6 +2185,355 @@
         return { error: 'O modificador deve estar entre -99 e +99.' };
       }
       return { qty, sides, mod };
+    }
+
+    // =========================================================================
+    // SISTEMA DE COMBATE: SELEÇÃO, INICIATIVA OBRIGATÓRIA E ORDEM DE TURNOS
+    // =========================================================================
+    function getCombatState() {
+      const c = state.roomData?.combat;
+      if (!c || !Array.isArray(c.participants) || c.participants.length === 0) return null;
+      return c;
+    }
+
+    function openCombatSetupPanel() {
+      if (state.currentRole !== 'gm') return;
+      const panel = el('combat-setup-panel');
+      const playersBox = el('combat-setup-players');
+      const monstersBox = el('combat-setup-monsters');
+      if (!panel || !playersBox || !monstersBox) return;
+
+      const activePlayers = state.players.filter((p) => p.role !== 'gm');
+      playersBox.innerHTML = activePlayers.length === 0
+        ? `<p class="text-[11px] text-slate-500">Nenhum jogador online na sala.</p>`
+        : activePlayers.map((p) => `
+          <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-obsidian/80 border border-slate-800 hover:border-slate-700 cursor-pointer text-xs text-slate-200">
+            <input type="checkbox" class="combat-chk-player w-4 h-4 accent-rose-500 rounded"
+              data-uid="${escapeHtml(p.uid)}"
+              data-name="${escapeHtml(p.name || 'Jogador')}"
+              data-color="${escapeHtml(p.color || DEFAULT_PLAYER_COLOR)}" checked />
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: ${escapeHtml(p.color || DEFAULT_PLAYER_COLOR)}"></span>
+            <span class="truncate font-medium">${escapeHtml(p.name || 'Jogador')}</span>
+          </label>
+        `).join('');
+
+      monstersBox.innerHTML = state.monsters.length === 0
+        ? `<p class="text-[11px] text-slate-500">Nenhum monstro cadastrado.</p>`
+        : state.monsters.map((m, idx) => {
+          const mName = (m.name || '').trim() || `Monstro #${idx + 1}`;
+          const isChecked = m.id === state.activeMonsterId || state.monsters.length === 1;
+          return `
+            <label class="flex items-center gap-2.5 px-3 py-2 rounded-lg bg-obsidian/80 border border-slate-800 hover:border-slate-700 cursor-pointer text-xs text-slate-200">
+              <input type="checkbox" class="combat-chk-monster w-4 h-4 accent-rose-500 rounded"
+                data-monster-id="${escapeHtml(m.id)}"
+                data-name="${escapeHtml(mName)}" ${isChecked ? 'checked' : ''} />
+              <span class="w-2.5 h-2.5 rounded-full shrink-0 bg-rose-500"></span>
+              <span class="truncate font-medium">${escapeHtml(mName)}</span>
+            </label>
+          `;
+        }).join('');
+
+      panel.classList.remove('hidden');
+    }
+
+    function closeCombatSetupPanel() {
+      el('combat-setup-panel')?.classList.add('hidden');
+    }
+
+    async function startCombatWithSelected() {
+      if (state.currentRole !== 'gm' || !state.roomCode || !db) return;
+      const participants = [];
+
+      document.querySelectorAll('.combat-chk-player:checked').forEach((chk) => {
+        participants.push({
+          key: `p:${chk.dataset.uid}`,
+          type: 'player',
+          uid: chk.dataset.uid,
+          monsterId: null,
+          name: chk.dataset.name || 'Jogador',
+          color: chk.dataset.color || DEFAULT_PLAYER_COLOR,
+          initiative: null
+        });
+      });
+
+      document.querySelectorAll('.combat-chk-monster:checked').forEach((chk) => {
+        participants.push({
+          key: `m:${chk.dataset.monsterId}`,
+          type: 'monster',
+          uid: null,
+          monsterId: chk.dataset.monsterId,
+          name: chk.dataset.name || 'Monstro',
+          color: '#e11d48',
+          initiative: null
+        });
+      });
+
+      if (participants.length === 0) {
+        showToast('Selecione pelo menos um jogador ou monstro para iniciar o combate.', 'warning');
+        return;
+      }
+
+      const combatPayload = {
+        phase: 'initiative', // 'initiative' | 'active'
+        round: 1,
+        turnIndex: 0,
+        participants,
+        updatedAt: Date.now()
+      };
+
+      try {
+        await updateDoc(roomDocRef(state.roomCode), {
+          combatActive: true,
+          combat: combatPayload,
+          combatUpdatedAt: Date.now()
+        });
+        if (state.roomData) {
+          state.roomData = { ...state.roomData, combatActive: true, combat: combatPayload };
+        }
+        closeCombatSetupPanel();
+        renderCombatUI();
+        renderGmRollerSelector();
+        showToast('Combate iniciado! Todos os participantes devem rolar Iniciativa.', 'warning');
+      } catch (err) {
+        console.error('Erro ao iniciar combate:', err);
+        showToast('Não foi possível iniciar o combate agora.', 'error');
+      }
+    }
+
+    async function endCombatMode() {
+      if (state.currentRole !== 'gm' || !state.roomCode || !db) return;
+      try {
+        await updateDoc(roomDocRef(state.roomCode), {
+          combatActive: false,
+          combat: null,
+          combatUpdatedAt: Date.now()
+        });
+        if (state.roomData) {
+          state.roomData = { ...state.roomData, combatActive: false, combat: null };
+        }
+        closeCombatSetupPanel();
+        renderCombatUI();
+        renderGmRollerSelector();
+        showToast('Combate encerrado.', 'info');
+      } catch (err) {
+        console.error('Erro ao encerrar combate:', err);
+        showToast('Não foi possível encerrar o combate agora.', 'error');
+      }
+    }
+
+    async function toggleCombatMode() {
+      if (state.currentRole !== 'gm' || !state.roomCode || !db) return;
+      if (Boolean(state.roomData?.combatActive)) {
+        await endCombatMode();
+      } else {
+        openCombatSetupPanel();
+      }
+    }
+
+    async function recordInitiativeFromRoll(rollData) {
+      const combat = getCombatState();
+      if (!combat || combat.phase !== 'initiative' || rollData.label !== 'Iniciativa') return;
+      if (!state.roomCode || !db) return;
+
+      const roomRef = roomDocRef(state.roomCode);
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomRef);
+          if (!snap.exists()) return;
+          const data = snap.data();
+          const c = data.combat;
+          if (!c || c.phase !== 'initiative' || !Array.isArray(c.participants)) return;
+
+          const participants = c.participants.map((p) => ({ ...p }));
+          const targetIdx = participants.findIndex((p) => {
+            if (rollData.role === 'monster' && rollData.rollerMonsterId) {
+              return p.type === 'monster' && p.monsterId === rollData.rollerMonsterId;
+            }
+            return p.type === 'player' && p.uid === rollData.playerId;
+          });
+          if (targetIdx === -1) return;
+
+          participants[targetIdx].initiative = Number(rollData.total);
+
+          const allRolled = participants.every((p) => Number.isFinite(p.initiative));
+          let nextPhase = 'initiative';
+          let sorted = participants;
+          if (allRolled) {
+            nextPhase = 'active';
+            sorted = [...participants].sort((a, b) => {
+              if (b.initiative !== a.initiative) return b.initiative - a.initiative;
+              return (a.name || '').localeCompare(b.name || '');
+            });
+          }
+
+          tx.update(roomRef, {
+            combat: {
+              ...c,
+              phase: nextPhase,
+              turnIndex: 0,
+              round: 1,
+              participants: sorted,
+              updatedAt: Date.now()
+            }
+          });
+        });
+      } catch (err) {
+        console.error('Erro ao registrar iniciativa:', err);
+      }
+    }
+
+    async function passCombatTurn() {
+      const combat = getCombatState();
+      if (!combat || combat.phase !== 'active' || !state.roomCode || !db) return;
+
+      const currentTurn = combat.participants[combat.turnIndex];
+      const isMyTurn = currentTurn?.type === 'player' && currentTurn.uid === state.user?.uid;
+      if (!isMyTurn && state.currentRole !== 'gm') {
+        showToast('Aguarde a sua vez para passar o turno.', 'warning');
+        return;
+      }
+
+      const roomRef = roomDocRef(state.roomCode);
+      try {
+        await runTransaction(db, async (tx) => {
+          const snap = await tx.get(roomRef);
+          if (!snap.exists()) return;
+          const c = snap.data().combat;
+          if (!c || c.phase !== 'active' || !Array.isArray(c.participants) || c.participants.length === 0) return;
+
+          let nextIndex = (c.turnIndex || 0) + 1;
+          let nextRound = c.round || 1;
+          if (nextIndex >= c.participants.length) {
+            nextIndex = 0;
+            nextRound += 1;
+          }
+
+          tx.update(roomRef, {
+            combat: {
+              ...c,
+              turnIndex: nextIndex,
+              round: nextRound,
+              updatedAt: Date.now()
+            }
+          });
+        });
+      } catch (err) {
+        console.error('Erro ao passar turno:', err);
+        showToast('Não foi possível passar o turno agora.', 'error');
+      }
+    }
+
+    function renderCombatUI() {
+      const bar = el('combat-tracker-bar');
+      const phaseBadge = el('combat-phase-badge');
+      const roundText = el('combat-round-text');
+      const callout = el('combat-turn-callout');
+      const passBtn = el('btn-pass-turn');
+      const endBtn = el('btn-end-combat-bar');
+      const initBanner = el('combat-initiative-banner');
+      const initBannerText = el('combat-initiative-banner-text');
+      const listEl = el('combat-order-list');
+      const labelSelect = el('input-label');
+      if (!bar || !listEl) return;
+
+      const combat = getCombatState();
+      if (!combat || !state.roomCode) {
+        bar.classList.add('hidden');
+        if (labelSelect) labelSelect.disabled = false;
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      const isGm = state.currentRole === 'gm';
+      if (endBtn) endBtn.classList.toggle('hidden', !isGm);
+
+      const participants = combat.participants || [];
+      if (combat.phase === 'initiative') {
+        if (phaseBadge) phaseBadge.textContent = 'Fase de Iniciativa';
+        if (roundText) roundText.textContent = 'Aguardando rolagens…';
+        if (callout) callout.textContent = '';
+        if (passBtn) passBtn.classList.add('hidden');
+
+        const myEntry = participants.find((p) => p.type === 'player' && p.uid === state.user?.uid);
+        const iNeedToRoll = Boolean(myEntry && !Number.isFinite(myEntry.initiative));
+        const pendingMonsters = isGm ? participants.filter((p) => p.type === 'monster' && !Number.isFinite(p.initiative)) : [];
+
+        if (iNeedToRoll) {
+          if (initBanner && initBannerText) {
+            initBannerText.innerHTML = 'Você está em combate! <strong>Role sua Iniciativa (d20)</strong> para liberar a ordem de turnos.';
+            initBanner.classList.remove('hidden');
+          }
+          if (labelSelect) {
+            labelSelect.value = 'Iniciativa';
+            labelSelect.disabled = true;
+            labelSelect.dispatchEvent(new Event('change'));
+          }
+        } else if (pendingMonsters.length > 0) {
+          if (initBanner && initBannerText) {
+            initBannerText.innerHTML = `Falta rolar a Iniciativa de: <strong>${pendingMonsters.map((m) => escapeHtml(m.name)).join(', ')}</strong> (selecione em "Rolando como").`;
+            initBanner.classList.remove('hidden');
+          }
+          if (labelSelect) labelSelect.disabled = false;
+        } else {
+          initBanner?.classList.add('hidden');
+          if (labelSelect) labelSelect.disabled = false;
+        }
+
+        listEl.innerHTML = participants.map((p) => {
+          const rolled = Number.isFinite(p.initiative);
+          return `
+            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs ${rolled ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-100' : 'bg-obsidian/80 border-amber-500/35 text-slate-300'}">
+              <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${escapeHtml(p.color || (p.type === 'monster' ? '#e11d48' : DEFAULT_PLAYER_COLOR))}"></span>
+              <span class="font-semibold">${escapeHtml(p.name)}</span>
+              <span class="font-mono text-[11px] font-bold ${rolled ? 'text-emerald-300' : 'text-amber-300'}">${rolled ? p.initiative : '…'}</span>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      // Fase 'active' (ordem de turnos definida)
+      initBanner?.classList.add('hidden');
+      if (labelSelect) labelSelect.disabled = false;
+      if (phaseBadge) phaseBadge.textContent = 'Combate em andamento';
+      if (roundText) roundText.textContent = `Rodada ${combat.round || 1}`;
+
+      const currentTurn = participants[combat.turnIndex || 0];
+      const isMyTurn = currentTurn?.type === 'player' && currentTurn.uid === state.user?.uid;
+      const isMonsterTurn = currentTurn?.type === 'monster';
+
+      if (callout) {
+        if (isMyTurn) {
+          callout.innerHTML = `<strong class="text-emerald-300">É o seu turno!</strong>`;
+        } else if (isMonsterTurn && isGm) {
+          callout.innerHTML = `<strong class="text-rose-300">Vez do monstro (${escapeHtml(currentTurn.name)}) — role o dado!</strong>`;
+          if (currentTurn.monsterId && state.selectedRollerMonsterId !== currentTurn.monsterId) {
+            state.selectedRollerMonsterId = currentTurn.monsterId;
+            renderGmRollerSelector();
+          }
+        } else if (currentTurn) {
+          callout.innerHTML = `Vez de <strong class="text-slate-200">${escapeHtml(currentTurn.name)}</strong>`;
+        }
+      }
+
+      if (passBtn) {
+        const canPass = isMyTurn || isGm;
+        passBtn.classList.toggle('hidden', !canPass);
+      }
+
+      listEl.innerHTML = participants.map((p, idx) => {
+        const active = idx === (combat.turnIndex || 0);
+        return `
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs transition ${active
+            ? 'bg-rose-500/20 border-rose-400 text-white ring-1 ring-rose-400/50 scale-[1.03]'
+            : 'bg-obsidian/80 border-slate-800 text-slate-400'}">
+            <span class="font-mono text-[10px] font-bold ${active ? 'text-rose-200' : 'text-slate-500'}">${idx + 1}º</span>
+            <span class="w-2 h-2 rounded-full shrink-0" style="background-color: ${escapeHtml(p.color || (p.type === 'monster' ? '#e11d48' : DEFAULT_PLAYER_COLOR))}"></span>
+            <span class="font-semibold">${escapeHtml(p.name)}</span>
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-900/80 border border-slate-700/70 ${active ? 'text-amber-300' : 'text-slate-400'}">${p.initiative}</span>
+          </div>
+        `;
+      }).join('');
     }
 
     // =========================================================================
@@ -2169,18 +2677,6 @@
           btn.className = 'mode-btn py-2 px-2 rounded-lg text-xs font-semibold transition bg-indigo-600/25 text-indigo-200 border border-indigo-500/40';
         } else {
           btn.className = 'mode-btn py-2 px-2 rounded-lg text-xs font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
-        }
-      });
-    }
-
-    function renderDamageMultiplierSelector() {
-      document.querySelectorAll('.dmg-mult-btn').forEach((btn) => {
-        const val = parseFloat(btn.dataset.dmgMult);
-        const active = val === state.damageMultiplier;
-        if (active) {
-          btn.className = 'dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-bold transition bg-orange-500/25 text-orange-200 border border-orange-500/50';
-        } else {
-          btn.className = 'dmg-mult-btn py-1.5 px-2 rounded-lg text-[11px] font-semibold transition text-slate-400 hover:text-slate-200 border border-transparent';
         }
       });
     }
@@ -2416,7 +2912,6 @@
     }
 
     function renderTargetSelector() {
-      const damageMultWrap = el('damage-multiplier-wrapper');
       const wrapper = el('target-selector-wrapper');
       const targetSelect = el('input-target');
       const hintBadge = el('target-hint-badge');
@@ -2427,16 +2922,12 @@
       if (!isTargetAction(label)) {
         wrapper.classList.add('hidden');
         if (damageToggleWrap) damageToggleWrap.classList.add('hidden');
-        if (damageMultWrap) damageMultWrap.classList.add('hidden');
         return;
       }
 
       wrapper.classList.remove('hidden');
       if (damageToggleWrap) {
         damageToggleWrap.classList.toggle('hidden', label !== 'Dano');
-      }
-      if (damageMultWrap) {
-        damageMultWrap.classList.toggle('hidden', label !== 'Dano');
       }
 
       const style = getTargetActionStyle(label);
@@ -2698,10 +3189,6 @@
       if (roll.mod && roll.mod !== 0) {
         chips.push(`<span class="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-xs font-mono font-semibold text-amber-300">${roll.mod > 0 ? '+' + roll.mod : roll.mod}</span>`);
       }
-      if (roll.damageMultiplier === 2 || roll.damageMultiplier === 0.5) {
-        const multLabel = roll.damageMultiplier === 2 ? '×2' : '÷2';
-        chips.push(`<span class="px-2 py-0.5 rounded-md bg-orange-500/15 border border-orange-500/40 text-xs font-mono font-bold text-orange-300">${multLabel}</span>`);
-      }
       breakdownEl.innerHTML = chips.join('');
 
 
@@ -2812,9 +3299,6 @@
         const keptHtml = (r.keptValues || []).map((v) => `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-200 font-mono text-[11px] font-semibold">${v}</span>`).join('');
         const discHtml = (r.discardedValues || []).map((v) => `<span class="px-1.5 py-0.5 rounded bg-slate-900 text-slate-500 font-mono text-[11px] line-through">${v}</span>`).join('');
         const modHtml = r.mod ? `<span class="text-[11px] font-mono text-amber-400/90 font-semibold">${r.mod > 0 ? '+' + r.mod : r.mod}</span>` : '';
-        const multHtml = (r.damageMultiplier === 2 || r.damageMultiplier === 0.5)
-          ? `<span class="px-1.5 py-0.5 rounded bg-orange-500/15 border border-orange-500/35 text-[11px] font-mono font-bold text-orange-300">${r.damageMultiplier === 2 ? '×2' : '÷2'}</span>`
-          : '';
 
         return `
           <div class="animate-feed-in rounded-xl border ${borderClass} px-3.5 py-3 flex items-center justify-between gap-3">
@@ -2824,7 +3308,9 @@
                 <span class="text-xs font-bold text-slate-200 truncate">${escapeHtml(r.playerName || 'Jogador')}</span>
                 ${r.role === 'gm'
             ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/35 text-amber-300 text-[10px] font-bold uppercase tracking-wider">${CROWN_SVG}Mestre</span>`
-            : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 text-red-300 text-[10px] font-bold uppercase tracking-wider">${SHIELD_SVG}Jogador</span>`
+            : (r.role === 'monster'
+              ? `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-500/40 text-rose-300 text-[10px] font-bold uppercase tracking-wider">Monstro</span>`
+              : `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-red-500/10 border border-red-500/30 text-red-300 text-[10px] font-bold uppercase tracking-wider">${SHIELD_SVG}Jogador</span>`)
           }
                 <span class="text-[10px] text-slate-500 font-mono">${formatTime(r.createdAt)}</span>
                 ${critBadge}
@@ -2840,7 +3326,6 @@
                 ${keptHtml}
                 ${discHtml}
                 ${modHtml}
-                ${multHtml}
               </div>
               <div class="pt-1.5">
                 ${buildReactionsBarHtml(r.id, false)}
@@ -2988,6 +3473,15 @@
       return state.monsters.find((m) => m.id === state.activeMonsterId) || null;
     }
 
+    function getActiveMonsters() {
+      if (!Array.isArray(state.activeMonsterIds) || state.activeMonsterIds.length === 0) return [];
+      return state.monsters.filter((m) => state.activeMonsterIds.includes(m.id));
+    }
+
+    function isMonsterActive(monsterId) {
+      return Array.isArray(state.activeMonsterIds) && state.activeMonsterIds.includes(monsterId);
+    }
+
     function getMonsterStorageKey(code) {
       return `mesa_dados_gm_monsters_${appId}_${code}`;
     }
@@ -3007,7 +3501,8 @@
           hpMax: parseHpValue(m.hpMax),
           armorClass: parseAcValue(m.armorClass)
         })),
-        activeMonsterId: state.activeMonsterId || null,
+        activeMonsterId: state.activeMonsterIds[0] || null,
+        activeMonsterIds: state.activeMonsterIds,
         showEncounterCondition: Boolean(state.showEncounterCondition),
         processedDamageRollIds: state.processedDamageRollIds.slice(-100),
         updatedAt: Date.now()
@@ -3113,7 +3608,12 @@
           }));
           const activeExists = state.monsters.some((m) => m.id === bestData.activeMonsterId);
           state.activeMonsterId = activeExists ? bestData.activeMonsterId : null;
-          state.showEncounterCondition = bestData.showEncounterCondition !== false;
+          if (Array.isArray(bestData.activeMonsterIds)) {
+            state.activeMonsterIds = bestData.activeMonsterIds.filter((id) => state.monsters.some((m) => m.id === id));
+          } else {
+            state.activeMonsterIds = state.activeMonsterId ? [state.activeMonsterId] : [];
+          }
+          state.showEncounterCondition = bestData.showEncounterCondition !== false; state.showEncounterCondition = bestData.showEncounterCondition !== false;
           state.processedDamageRollIds = Array.isArray(bestData.processedDamageRollIds)
             ? bestData.processedDamageRollIds.slice(-100)
             : [];
@@ -3202,10 +3702,11 @@
       const idx = state.monsters.findIndex((m) => m.id === monsterId);
       if (idx === -1) return;
       const removed = state.monsters[idx];
-      const wasActive = removed.id === state.activeMonsterId;
+      const wasActive = isMonsterActive(removed.id);
       state.monsters.splice(idx, 1);
       if (wasActive) {
-        state.activeMonsterId = null;
+        state.activeMonsterIds = state.activeMonsterIds.filter((id) => id !== removed.id);
+        state.activeMonsterId = state.activeMonsterIds[0] || null;
         publishActiveEncounter(true);
       }
       saveMonsterState(true);
@@ -3220,6 +3721,7 @@
       if (state.currentRole !== 'gm') return;
       state.monsters = [];
       state.activeMonsterId = null;
+      state.activeMonsterIds = [];
       saveMonsterState(true);
       publishActiveEncounter(true);
       renderMonstersList();
@@ -3229,16 +3731,18 @@
 
     function setActiveEncounterMonster(monsterId) {
       if (state.currentRole !== 'gm') return;
-      if (state.activeMonsterId === monsterId) {
-        state.activeMonsterId = null;
-        showToast('Monstro ocultado dos jogadores.', 'info');
+      const idx = state.monsters.findIndex((m) => m.id === monsterId);
+      if (idx === -1) return;
+      const name = (state.monsters[idx].name || '').trim() || `Monstro #${idx + 1}`;
+
+      if (isMonsterActive(monsterId)) {
+        state.activeMonsterIds = state.activeMonsterIds.filter((id) => id !== monsterId);
+        showToast(`"${name}" ocultado dos jogadores.`, 'info');
       } else {
-        const idx = state.monsters.findIndex((m) => m.id === monsterId);
-        if (idx === -1) return;
-        state.activeMonsterId = monsterId;
-        const name = (state.monsters[idx].name || '').trim() || `Monstro #${idx + 1}`;
+        state.activeMonsterIds = [...state.activeMonsterIds, monsterId];
         showToast(`"${name}" agora está visível para os jogadores.`, 'success');
       }
+      state.activeMonsterId = state.activeMonsterIds[0] || null;
       saveMonsterState(true);
       publishActiveEncounter(true);
       renderMonstersList();
@@ -3273,11 +3777,13 @@
       if (emptyEl) emptyEl.classList.toggle('hidden', state.monsters.length > 0);
 
       if (liveBadge) {
-        const active = getActiveMonster();
-        if (active) {
-          const idx = state.monsters.findIndex((m) => m.id === active.id);
-          const name = (active.name || '').trim() || `Monstro #${idx + 1}`;
-          liveBadge.innerHTML = `${EYE_SVG}<span>Em combate: ${escapeHtml(name)}</span>`;
+        const actives = getActiveMonsters();
+        if (actives.length > 0) {
+          const names = actives.map((a) => {
+            const idx = state.monsters.findIndex((m) => m.id === a.id);
+            return (a.name || '').trim() || `Monstro #${idx + 1}`;
+          });
+          liveBadge.innerHTML = `${EYE_SVG}<span>Em combate (${actives.length}): ${escapeHtml(names.join(', '))}</span>`;
           liveBadge.classList.remove('hidden');
         } else {
           liveBadge.classList.add('hidden');
@@ -3288,7 +3794,7 @@
 
     function updateMonsterCardVisuals(card, monster) {
       if (!card || !monster) return;
-      const isActive = monster.id === state.activeMonsterId;
+      const isActive = isMonsterActive(monster.id);
       const visual = getHpVisualStyle(monster.hpCurrent, monster.hpMax, 'Derrotado');
 
       card.style.borderColor = isActive ? 'rgba(245, 158, 11, 0.72)' : visual.cardBorderColor;
@@ -3508,6 +4014,7 @@
         list.appendChild(createMonsterCardElement(monster, idx));
       });
       updateMonsterMetaUI();
+      renderGmRollerSelector();
     }
 
     // Monta apenas dados públicos do monstro em combate (NUNCA inclui PV ou CA numérica)
@@ -3527,14 +4034,35 @@
         updatedAt: Date.now()
       };
     }
+    // Monta apenas dados públicos dos monstros em combate (NUNCA inclui PV ou CA numérica)
+    function buildPublicEncountersPayload() {
+      const actives = getActiveMonsters();
+      if (actives.length === 0) return [];
+      return actives.map((active) => {
+        const idx = state.monsters.findIndex((m) => m.id === active.id);
+        const name = (active.name || '').trim() || `Monstro #${idx + 1}`;
+        const visual = getHpVisualStyle(active.hpCurrent, active.hpMax, 'Derrotado');
+        const showCond = Boolean(state.showEncounterCondition && visual.tone !== 'unknown');
+        return {
+          id: active.id,
+          name,
+          condition: showCond ? visual.statusText : null,
+          tone: showCond ? visual.tone : 'unknown',
+          showCondition: Boolean(state.showEncounterCondition),
+          hasArmorClass: Number.isFinite(active.armorClass),
+          updatedAt: Date.now()
+        };
+      });
+    }
 
     function publishActiveEncounter(immediate = false) {
       if (!state.roomCode || !state.user || !db || state.currentRole !== 'gm') return;
       const code = state.roomCode;
-      const payload = buildPublicEncounterPayload();
-      const key = payload
-        ? `${payload.name}|${payload.condition}|${payload.tone}|${payload.showCondition}|${payload.hasArmorClass}`
-        : 'null';
+      const listPayload = buildPublicEncountersPayload();
+      const firstPayload = listPayload[0] || null;
+      const key = listPayload.length > 0
+        ? listPayload.map((p) => `${p.id}:${p.name}|${p.condition}|${p.tone}|${p.showCondition}|${p.hasArmorClass}`).join(';')
+        : 'empty';
       if (!immediate && key === state.lastPublishedEncounterKey) return;
 
       if (state.encounterPublishTimer) {
@@ -3545,7 +4073,10 @@
       const push = async () => {
         if (!state.roomCode || state.roomCode !== code || state.currentRole !== 'gm') return;
         try {
-          await updateDoc(roomDocRef(code), { activeEncounter: payload });
+          await updateDoc(roomDocRef(code), {
+            activeEncounter: firstPayload,
+            activeEncounters: listPayload
+          });
           state.lastPublishedEncounterKey = key;
         } catch (err) {
           console.warn('Não foi possível atualizar o encontro público:', err);
@@ -3565,29 +4096,39 @@
       const condEl = el('player-encounter-condition');
       if (!card || !nameEl || !condEl) return;
 
-      const enc = state.roomData?.activeEncounter;
-      const shouldShow = Boolean(state.roomCode) && state.currentRole !== 'gm' && enc && enc.name;
+      const list = Array.isArray(state.roomData?.activeEncounters) && state.roomData.activeEncounters.length > 0
+        ? state.roomData.activeEncounters
+        : (state.roomData?.activeEncounter?.name ? [state.roomData.activeEncounter] : []);
+
+      const shouldShow = Boolean(state.roomCode) && state.currentRole !== 'gm' && list.length > 0;
       if (!shouldShow) {
         card.classList.add('hidden');
         return;
       }
 
-      nameEl.textContent = enc.name;
-      if (enc.condition && enc.showCondition !== false) {
-        const toneClasses = {
-          healthy: 'bg-emerald-500/20 border-emerald-500/45 text-emerald-200',
-          wounded: 'bg-amber-500/20 border-amber-500/45 text-amber-200',
-          critical: 'bg-red-500/25 border-red-500/50 text-red-200',
-          down: 'bg-rose-950/80 border-rose-500/60 text-rose-200',
-          over: 'bg-cyan-500/20 border-cyan-500/45 text-cyan-200'
-        };
-        condEl.className = `inline-flex items-center px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider border shrink-0 ${toneClasses[enc.tone] || 'bg-slate-800 border-slate-700 text-slate-300'}`;
-        condEl.textContent = enc.condition;
-        condEl.classList.remove('hidden');
-      } else {
-        condEl.classList.add('hidden');
-        condEl.textContent = '';
-      }
+      const toneClasses = {
+        healthy: 'bg-emerald-500/20 border-emerald-500/45 text-emerald-200',
+        wounded: 'bg-amber-500/20 border-amber-500/45 text-amber-200',
+        critical: 'bg-red-500/25 border-red-500/50 text-red-200',
+        down: 'bg-rose-950/80 border-rose-500/60 text-rose-200',
+        over: 'bg-cyan-500/20 border-cyan-500/45 text-cyan-200'
+      };
+
+      const rowsHtml = list.map((enc) => {
+        const condBadge = (enc.condition && enc.showCondition !== false)
+          ? `<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider border shrink-0 ${toneClasses[enc.tone] || 'bg-slate-800 border-slate-700 text-slate-300'}">${escapeHtml(enc.condition)}</span>`
+          : '';
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p class="text-base sm:text-lg font-bold text-slate-100 truncate">${escapeHtml(enc.name)}</p>
+            ${condBadge}
+          </div>
+        `;
+      }).join('');
+
+      nameEl.innerHTML = `<div class="space-y-2">${rowsHtml}</div>`;
+      condEl.classList.add('hidden');
+      condEl.textContent = '';
 
       card.classList.remove('hidden');
     }
@@ -4426,6 +4967,8 @@
           renderPlayersList(state.players);
           renderPlayerEncounterCard();
           renderTargetSelector();
+          renderGmRollerSelector();
+          renderCombatUI();
           if ((outcomesChanged || reactionsChanged) && state.latestRolls.length > 0) {
             renderHistory(state.latestRolls);
             const newest = [...state.latestRolls].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))[0];
@@ -4635,6 +5178,9 @@
       renderMainResult(rollData, true, localPrivateDamageNote);
       try {
         const docRef = await addDoc(rollsColRef(state.roomCode), rollData);
+        if (rollData.label === 'Iniciativa') {
+          await recordInitiativeFromRoll(rollData);
+        }
         if (localPrivateDamageNote) {
           state.pendingDamageEvaluations.add(docRef.id);
           recordPrivateDamageNote(docRef.id, localPrivateDamageNote.before, localPrivateDamageNote.after);
@@ -4857,17 +5403,15 @@
         syncTargetStyleAndNote();
       });
 
-      // Seletor de multiplicador de dano (1x / ×2 / ÷2)
-      document.querySelectorAll('.dmg-mult-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const val = parseFloat(btn.dataset.dmgMult);
-          state.damageMultiplier = (val === 2 || val === 0.5) ? val : 1;
-          renderDamageMultiplierSelector();
-        });
-      });
-      renderDamageMultiplierSelector();
-
       // Controles privados de Múltiplos Monstros (somente Mestre)
+      el('btn-toggle-combat')?.addEventListener('click', toggleCombatMode);
+      el('btn-cancel-combat-setup')?.addEventListener('click', closeCombatSetupPanel);
+      el('btn-confirm-start-combat')?.addEventListener('click', startCombatWithSelected);
+      el('btn-pass-turn')?.addEventListener('click', passCombatTurn);
+      el('btn-end-combat-bar')?.addEventListener('click', endCombatMode);
+      el('input-gm-roller')?.addEventListener('change', (e) => {
+        state.selectedRollerMonsterId = e.target.value;
+      });
       el('btn-add-monster').addEventListener('click', addMonster);
       el('toggle-show-encounter-condition').addEventListener('change', (e) => {
         state.showEncounterCondition = Boolean(e.target.checked);
