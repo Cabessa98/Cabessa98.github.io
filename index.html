@@ -5343,6 +5343,8 @@
       el('header-room-controls').classList.remove('hidden');
       el('view-lobby').classList.add('hidden');
       el('view-room').classList.remove('hidden');
+      renderMonsterPanelVisibility();
+      renderGmRollerSelector();
 
       if (role === 'gm') {
         if (isNewRoom) {
