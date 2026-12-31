@@ -1216,7 +1216,7 @@
     const ROLL_COOLDOWN_MS = 30000;           // 3 rolagens voltam a cada 30s
     const MAX_CHAT_MSGS_PER_WINDOW = 3;
     const CHAT_COOLDOWN_MS = 30000;           // 3 mensagens voltam a cada 30s
-    const PRESENCE_TIMEOUT_MS = 45000;        // 45s sem heartbeat considera ausente  
+    const PRESENCE_TIMEOUT_MS = 45000;        // 45s sem heartbeat considera ausente 
     const HEARTBEAT_INTERVAL_MS = 10000;      // envia heartbeat a cada 10s
     const AUTO_EVAL_MAX_AGE_MS = 180000;      // avalia automaticamente danos dos últimos 3 min
     const ATTACK_AUTO_EVAL_MAX_AGE_MS = 900000; // avalia automaticamente ataques dos últimos 15 min
@@ -4778,6 +4778,7 @@
 
       renderSpectatorUI();
       renderTargetSelector();
+      renderMonsterPanelVisibility();
 
       if (acChanged && state.currentRole === 'gm' && state.latestRolls.length > 0) {
         renderHistory(state.latestRolls);
@@ -5451,6 +5452,8 @@
       el('header-room-controls').classList.remove('hidden');
       el('view-lobby').classList.add('hidden');
       el('view-room').classList.remove('hidden');
+      renderMonsterPanelVisibility();
+      renderGmRollerSelector();
       updateChatLimitUI();
 
       // Avisa no chat quem entrou na sala
