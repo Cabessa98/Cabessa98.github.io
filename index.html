@@ -1020,7 +1020,7 @@
           </div>
 
           <!-- Formulário de Envio -->
-          <div class="relative p-3 border-t border-slate-800 bg-obsidian/50">
+          <div class="relative p-3 border-t border-slate-800 bg-obsidian/50 space-y-1.5">
             <!-- Painel suspenso de emotes rápidos do Chat -->
             <div id="chat-emote-picker"
               class="hidden absolute bottom-full right-3 mb-2 p-2 rounded-xl bg-slate-900 border border-slate-700/90 shadow-2xl grid grid-cols-6 gap-1 z-20">
@@ -1029,7 +1029,7 @@
               <input id="input-chat-message" type="text" maxlength="300" autocomplete="off"
                 placeholder="Escreva uma mensagem..."
                 class="flex-1 px-3.5 py-2.5 rounded-xl bg-obsidian border border-slate-700/80 text-slate-100 placeholder-slate-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition" />
-              <button id="btn-chat-emotes" type="button" title="Enviar emote" aria-label="Abrir emotes"
+              <button id="btn-chat-emotes" type="button" title="Inserir emote" aria-label="Abrir emotes"
                 class="px-3 py-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700/80 text-sm transition active:scale-95 shrink-0">
                 😊
               </button>
@@ -1038,6 +1038,7 @@
                 Enviar
               </button>
             </form>
+            <p id="chat-limit-status" class="text-[10px] text-slate-500 text-right pr-1">3/3 mensagens disponíveis</p>
           </div>
         </div>
 
@@ -1213,7 +1214,9 @@
     const MAX_MONSTERS = 20;
     const MAX_ROLLS_PER_WINDOW = 3;
     const ROLL_COOLDOWN_MS = 30000;           // 3 rolagens voltam a cada 30s
-    const PRESENCE_TIMEOUT_MS = 45000;        // 45s sem heartbeat considera ausente    
+    const MAX_CHAT_MSGS_PER_WINDOW = 3;
+    const CHAT_COOLDOWN_MS = 30000;           // 3 mensagens voltam a cada 30s
+    const PRESENCE_TIMEOUT_MS = 45000;        // 45s sem heartbeat considera ausente  
     const HEARTBEAT_INTERVAL_MS = 10000;      // envia heartbeat a cada 10s
     const AUTO_EVAL_MAX_AGE_MS = 180000;      // avalia automaticamente danos dos últimos 3 min
     const ATTACK_AUTO_EVAL_MAX_AGE_MS = 900000; // avalia automaticamente ataques dos últimos 15 min
@@ -1356,6 +1359,8 @@
       unreadHistoryCount: 0,
       rollTimestamps: [],
       rollCooldownTimer: null,
+      chatTimestamps: [],
+      chatCooldownTimer: null,
       selectedLobbySystem: 'default',
       activeRoomSystem: 'default'
     };
@@ -4783,6 +4788,84 @@
     // =========================================================================
     // CHAT DA MESA EM TEMPO REAL
     // =========================================================================
+    function pruneChatTimestamps() {
+      const now = Date.now();
+      state.chatTimestamps = state.chatTimestamps.filter((ts) => (now - ts) < CHAT_COOLDOWN_MS);
+    }
+
+    function getRemainingChatMessages() {
+      pruneChatTimestamps();
+      return Math.max(0, MAX_CHAT_MSGS_PER_WINDOW - state.chatTimestamps.length);
+    }
+
+    function getNextChatResetSeconds() {
+      pruneChatTimestamps();
+      if (state.chatTimestamps.length === 0) return 0;
+      const oldest = Math.min(...state.chatTimestamps);
+      return Math.max(1, Math.ceil((CHAT_COOLDOWN_MS - (Date.now() - oldest)) / 1000));
+    }
+
+    function updateChatLimitUI() {
+      const remaining = getRemainingChatMessages();
+      const statusEl = el('chat-limit-status');
+      const sendBtn = el('btn-send-chat');
+      const isBlocked = remaining <= 0;
+
+      if (sendBtn) sendBtn.disabled = isBlocked;
+
+      if (statusEl) {
+        if (isBlocked) {
+          const secs = getNextChatResetSeconds();
+          statusEl.className = 'text-[10px] font-semibold text-amber-300 text-right pr-1';
+          statusEl.textContent = `Limite atingido (0/${MAX_CHAT_MSGS_PER_WINDOW}) • Próxima mensagem em ${secs}s`;
+        } else if (remaining < MAX_CHAT_MSGS_PER_WINDOW) {
+          const secs = getNextChatResetSeconds();
+          statusEl.className = 'text-[10px] font-medium text-slate-300 text-right pr-1';
+          statusEl.textContent = `${remaining}/${MAX_CHAT_MSGS_PER_WINDOW} mensagens disponíveis • +1 em ${secs}s`;
+        } else {
+          statusEl.className = 'text-[10px] text-slate-500 text-right pr-1';
+          statusEl.textContent = `${MAX_CHAT_MSGS_PER_WINDOW}/${MAX_CHAT_MSGS_PER_WINDOW} mensagens disponíveis`;
+        }
+      }
+
+      if (state.chatTimestamps.length > 0 && !state.chatCooldownTimer) {
+        state.chatCooldownTimer = setInterval(() => {
+          updateChatLimitUI();
+          if (state.chatTimestamps.length === 0 && state.chatCooldownTimer) {
+            clearInterval(state.chatCooldownTimer);
+            state.chatCooldownTimer = null;
+          }
+        }, 500);
+      }
+    }
+
+    function consumeChatQuota() {
+      const remaining = getRemainingChatMessages();
+      if (remaining <= 0) {
+        const secs = getNextChatResetSeconds();
+        showToast(`Aguarde ${secs}s para enviar outra mensagem (limite de 3 a cada 30s).`, 'warning');
+        updateChatLimitUI();
+        return false;
+      }
+      state.chatTimestamps.push(Date.now());
+      updateChatLimitUI();
+      return true;
+    }
+
+    async function sendSystemChatMessage(text) {
+      if (!state.roomCode || !state.user || !db || !text) return;
+      try {
+        await addDoc(messagesColRef(state.roomCode), {
+          type: 'system',
+          text: String(text).slice(0, 160),
+          playerId: state.user.uid,
+          createdAt: Date.now()
+        });
+      } catch (err) {
+        console.warn('Não foi possível registrar aviso no chat:', err);
+      }
+    }
+
     function getRoleLabelPt(role) {
       if (role === 'gm') return 'Mestre';
       if (role === 'spectator') return 'Espectador';
@@ -4819,6 +4902,17 @@
       const nearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 80;
 
       container.innerHTML = sorted.map((m) => {
+        if (m.type === 'system') {
+          return `
+            <div class="animate-feed-in text-center py-1">
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border border-slate-800 text-[11px] font-medium text-slate-400">
+                <span>${escapeHtml(m.text || '')}</span>
+                <span class="text-[10px] text-slate-600 font-mono">${formatTime(m.createdAt)}</span>
+              </span>
+            </div>
+          `;
+        }
+
         const isMe = m.playerId === state.user?.uid;
         const roleLabel = getRoleLabelPt(m.role);
         const roleClass = getChatRoleBadgeClass(m.role);
@@ -4851,6 +4945,7 @@
       if (!state.roomCode || !state.user || !db) return;
       const text = String(rawText || '').trim();
       if (!text) return;
+      if (!consumeChatQuota()) return;
 
       const btn = el('btn-send-chat');
       const input = el('input-chat-message');
@@ -4867,10 +4962,12 @@
         });
         if (input) input.value = '';
       } catch (err) {
+        state.chatTimestamps.pop();
+        updateChatLimitUI();
         console.error('Erro ao enviar mensagem no chat:', err);
         showToast('Não foi possível enviar a mensagem. Verifique as regras do Firestore.', 'error');
       } finally {
-        if (btn) btn.disabled = false;
+        updateChatLimitUI();
         input?.focus();
       }
     }
@@ -5354,8 +5451,10 @@
       el('header-room-controls').classList.remove('hidden');
       el('view-lobby').classList.add('hidden');
       el('view-room').classList.remove('hidden');
-      renderMonsterPanelVisibility();
-      renderGmRollerSelector();
+      updateChatLimitUI();
+
+      // Avisa no chat quem entrou na sala
+      sendSystemChatMessage(`${state.playerName || 'Alguém'} (${getRoleLabelPt(state.currentRole)}) entrou na sala.`);
 
       if (role === 'gm') {
         if (isNewRoom) {
@@ -5402,6 +5501,7 @@
 
       if (code && state.user && db) {
         try {
+          await sendSystemChatMessage(`${state.playerName || 'Alguém'} saiu da sala.`);
           if (state.currentRole === 'gm') {
             await runTransaction(db, async (tx) => {
               const rRef = roomDocRef(code);
@@ -5839,8 +5939,17 @@
         chatEmotePicker.addEventListener('click', (e) => {
           const btn = e.target.closest('[data-chat-emote]');
           if (!btn) return;
+          const input = el('input-chat-message');
+          const emoji = btn.dataset.chatEmote;
+          if (input && emoji) {
+            const start = input.selectionStart ?? input.value.length;
+            const end = input.selectionEnd ?? input.value.length;
+            input.value = input.value.slice(0, start) + emoji + input.value.slice(end);
+            const nextPos = start + emoji.length;
+            input.focus();
+            input.setSelectionRange(nextPos, nextPos);
+          }
           chatEmotePicker.classList.add('hidden');
-          sendChatMessage(btn.dataset.chatEmote);
         });
 
         document.addEventListener('click', (e) => {
