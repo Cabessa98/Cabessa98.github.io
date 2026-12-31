@@ -732,7 +732,7 @@
         <div id="gm-monsters-list" class="grid grid-cols-1 gap-3 max-h-[460px] overflow-y-auto pr-0.5"></div>
       </div>
 
-      <!-- Grid Principal: Painel de Rolagem (esq) + Histórico (dir) -->
+      <!-- Grid Principal: Painel de Rolagem (esquerda) + Chat da Mesa (direita) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
         <!-- COLUNA ESQUERDA: ROLADOR DE DADOS -->
@@ -997,31 +997,118 @@
           </div>
         </div>
 
-        <!-- COLUNA DIREITA: HISTÓRICO EM TEMPO REAL -->
+        <!-- COLUNA DIREITA: CHAT DA MESA EM TEMPO REAL -->
         <div
-          class="lg:col-span-6 bg-card/85 backdrop-blur-md border border-slate-800/90 rounded-2xl flex flex-col max-h-[680px]">
+          class="lg:col-span-6 bg-card/85 backdrop-blur-md border border-slate-800/90 rounded-2xl flex flex-col h-[640px] max-h-[80vh] overflow-hidden shadow-xl">
           <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between gap-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-100">Histórico da mesa</h3>
-              <p class="text-[11px] text-slate-500">Atualizado instantaneamente para todos</p>
+              <h3 class="text-sm font-bold text-slate-100">Chat da mesa</h3>
+              <p class="text-[11px] text-slate-500">Mensagens em tempo real para todos na sala</p>
             </div>
+            <span id="chat-count-badge"
+              class="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-700/80 font-mono text-[10px] font-bold text-slate-300">
+              0
+            </span>
+          </div>
 
-            <!-- Botão Limpar Histórico com confirmação inline -->
-            <div id="clear-history-wrapper" class="flex items-center gap-1.5">
-              <button id="btn-clear-history" type="button"
-                class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 hover:border-red-500/40 hover:text-red-300 text-xs font-medium text-slate-400 transition">
-                Limpar
-              </button>
-              <div id="confirm-clear-box" class="hidden flex items-center gap-1.5">
-                <button id="btn-confirm-clear-yes" type="button"
-                  class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition">
-                  Confirmar
-                </button>
-                <button id="btn-confirm-clear-no" type="button"
-                  class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">
-                  Cancelar
+          <!-- Lista de Mensagens -->
+          <div id="chat-messages-list" class="flex-1 overflow-y-auto p-4 space-y-2.5">
+            <div id="chat-empty" class="py-12 text-center">
+              <p class="text-xs font-medium text-slate-400">Nenhuma mensagem ainda.</p>
+              <p class="text-[11px] text-slate-600 mt-1">Mande a primeira mensagem para a mesa!</p>
+            </div>
+          </div>
+
+          <!-- Formulário de Envio -->
+          <form id="form-chat" class="p-3 border-t border-slate-800 bg-obsidian/50 flex items-center gap-2">
+            <input id="input-chat-message" type="text" maxlength="300" autocomplete="off"
+              placeholder="Escreva uma mensagem..."
+              class="flex-1 px-3.5 py-2.5 rounded-xl bg-obsidian border border-slate-700/80 text-slate-100 placeholder-slate-500 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500/40 focus:border-indigo-500 transition" />
+            <button id="btn-send-chat" type="submit"
+              class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-semibold shadow transition active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed shrink-0">
+              Enviar
+            </button>
+          </form>
+        </div>
+
+        <!-- Botão flutuante para abrir a gaveta lateral do Histórico -->
+        <button id="btn-open-history-drawer" type="button"
+          class="fixed right-4 top-20 z-30 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/95 hover:bg-slate-800 border border-slate-700/90 hover:border-indigo-500/60 text-xs font-semibold text-slate-100 shadow-2xl backdrop-blur-md transition active:scale-95">
+          <svg class="w-4 h-4 text-indigo-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span>Histórico</span>
+          <span id="history-drawer-badge"
+            class="hidden px-1.5 py-0.5 rounded-full bg-indigo-500 text-white font-mono text-[10px] font-bold leading-none">0</span>
+        </button>
+
+        <!-- Backdrop da gaveta lateral -->
+        <div id="history-drawer-backdrop"
+          class="hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px] transition-opacity"></div>
+
+        <!-- Gaveta Lateral Retrátil: HISTÓRICO EM TEMPO REAL -->
+        <aside id="history-drawer" aria-label="Histórico da mesa"
+          class="fixed top-0 right-0 z-50 h-full w-full max-w-md bg-card/95 backdrop-blur-md border-l border-slate-800/90 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-out">
+          <div class="px-5 py-4 border-b border-slate-800 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-100">Histórico da mesa</h3>
+                <p class="text-[11px] text-slate-500">Atualizado instantaneamente para todos</p>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <!-- Botão Limpar Histórico com confirmação inline -->
+                <div id="clear-history-wrapper" class="flex items-center gap-1.5">
+                  <button id="btn-clear-history" type="button"
+                    class="px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700/80 hover:border-red-500/40 hover:text-red-300 text-xs font-medium text-slate-400 transition">
+                    Limpar
+                  </button>
+                  <div id="confirm-clear-box" class="hidden flex items-center gap-1.5">
+                    <button id="btn-confirm-clear-yes" type="button"
+                      class="px-2.5 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white text-xs font-semibold transition">
+                      Confirmar
+                    </button>
+                    <button id="btn-confirm-clear-no" type="button"
+                      class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium transition">
+                      Cancelar
+                    </button>
+                  </div>
+                </div>
+
+                <button id="btn-close-history-drawer" type="button" aria-label="Fechar histórico"
+                  class="p-1.5 rounded-lg bg-slate-900 border border-slate-700/80 hover:border-slate-500 text-slate-400 hover:text-slate-100 transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"></line>
+                    <line x1="6" y1="6" x2="18" y2="18"></line>
+                  </svg>
                 </button>
               </div>
+            </div>
+
+            <!-- Filtros de rolagem (Mestre vê botões extras: Como Mestre e Como Monstro) -->
+            <div id="history-filters" class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" data-history-filter="all"
+                class="history-filter-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition">
+                Todas
+              </button>
+              <button type="button" data-history-filter="mine"
+                class="history-filter-btn player-only-filter px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition">
+                Minhas
+              </button>
+              <button type="button" data-history-filter="gm"
+                class="history-filter-btn gm-only-filter hidden px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition">
+                Como Mestre
+              </button>
+              <button type="button" data-history-filter="monster"
+                class="history-filter-btn gm-only-filter hidden px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition">
+                Como Monstro
+              </button>
+              <button type="button" data-history-filter="others"
+                class="history-filter-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition">
+                Dos outros
+              </button>
             </div>
           </div>
 
@@ -1044,8 +1131,7 @@
               <p class="text-xs text-slate-600 mt-1">As rolagens da sala aparecerão aqui em tempo real.</p>
             </div>
           </div>
-        </div>
-
+        </aside>
       </div>
     </section>
   </main>
@@ -1249,9 +1335,14 @@
       unsubscribeRoom: null,
       unsubscribePlayers: null,
       unsubscribeRolls: null,
+      unsubscribeChat: null,
+      latestMessages: [],
       heartbeatTimer: null,
       lastRollIdShown: null,
       lastRollOutcomeShown: '',
+      historyFilter: 'all',     // 'all' | 'mine' | 'gm' | 'monster' | 'others'
+      historyDrawerOpen: false,
+      unreadHistoryCount: 0,
       rollTimestamps: [],
       rollCooldownTimer: null,
       selectedLobbySystem: 'default',
@@ -3004,6 +3095,76 @@
     // =========================================================================
     let historyEmptyEl = null;
 
+    function setHistoryDrawerOpen(isOpen) {
+      const drawer = el('history-drawer');
+      const backdrop = el('history-drawer-backdrop');
+      if (!drawer || !backdrop) return;
+      state.historyDrawerOpen = Boolean(isOpen);
+      drawer.classList.toggle('translate-x-full', !state.historyDrawerOpen);
+      backdrop.classList.toggle('hidden', !state.historyDrawerOpen);
+      if (state.historyDrawerOpen) {
+        state.unreadHistoryCount = 0;
+        updateHistoryDrawerBadge();
+      }
+    }
+
+    function updateHistoryDrawerBadge() {
+      const badge = el('history-drawer-badge');
+      if (!badge) return;
+      if (state.unreadHistoryCount > 0 && !state.historyDrawerOpen) {
+        badge.textContent = state.unreadHistoryCount > 99 ? '99+' : String(state.unreadHistoryCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderHistoryFilters() {
+      const isGm = state.currentRole === 'gm';
+      const isSpectator = state.currentRole === 'spectator';
+
+      document.querySelectorAll('.gm-only-filter').forEach((btn) => {
+        btn.classList.toggle('hidden', !isGm);
+      });
+      document.querySelectorAll('.player-only-filter').forEach((btn) => {
+        btn.classList.toggle('hidden', isGm || isSpectator);
+      });
+
+      if (!isGm && (state.historyFilter === 'gm' || state.historyFilter === 'monster')) {
+        state.historyFilter = 'all';
+      }
+      if ((isGm || isSpectator) && state.historyFilter === 'mine') {
+        state.historyFilter = 'all';
+      }
+
+      document.querySelectorAll('.history-filter-btn').forEach((btn) => {
+        const key = btn.dataset.historyFilter;
+        const active = state.historyFilter === key;
+        if (active && key === 'gm') {
+          btn.className = 'history-filter-btn gm-only-filter px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition bg-amber-500/20 border-amber-500/60 text-amber-200';
+        } else if (active && key === 'monster') {
+          btn.className = 'history-filter-btn gm-only-filter px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition bg-rose-500/20 border-rose-500/60 text-rose-200';
+        } else if (active) {
+          btn.className = 'history-filter-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition bg-indigo-500/25 border-indigo-400/70 text-indigo-100';
+        } else {
+          btn.className = 'history-filter-btn px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition bg-obsidian/80 border-slate-700/80 text-slate-400 hover:border-slate-500 hover:text-slate-200';
+        }
+        if (btn.classList.contains('gm-only-filter') && !isGm) btn.classList.add('hidden');
+        if (key === 'mine' && (isGm || isSpectator)) btn.classList.add('hidden');
+      });
+    }
+
+    function filterRollsForView(sortedRolls) {
+      const myUid = state.user?.uid || '';
+      const f = state.historyFilter || 'all';
+      if (f === 'all') return sortedRolls;
+      if (f === 'mine') return sortedRolls.filter((r) => r.playerId === myUid);
+      if (f === 'gm') return sortedRolls.filter((r) => r.playerId === myUid && r.role === 'gm');
+      if (f === 'monster') return sortedRolls.filter((r) => r.role === 'monster');
+      if (f === 'others') return sortedRolls.filter((r) => r.playerId !== myUid);
+      return sortedRolls;
+    }
+
     function formatTime(ms) {
       try {
         return new Date(ms).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -3275,16 +3436,37 @@
       if (newest) {
         const outcomeKey = buildMainResultOutcomeKey(newest);
         if (newest.id !== state.lastRollIdShown) {
+          const hadPrevious = Boolean(state.lastRollIdShown);
           state.lastRollIdShown = newest.id;
           state.lastRollOutcomeShown = outcomeKey;
           renderMainResult(newest, true);
+          if (hadPrevious && !state.historyDrawerOpen) {
+            state.unreadHistoryCount += 1;
+            updateHistoryDrawerBadge();
+          }
         } else if (outcomeKey !== state.lastRollOutcomeShown) {
           state.lastRollOutcomeShown = outcomeKey;
           renderMainResult(newest, false);
         }
       }
 
-      container.innerHTML = sorted.map((r) => {
+      renderHistoryFilters();
+      const visibleRolls = filterRollsForView(sorted);
+
+      if (visibleRolls.length === 0) {
+        container.innerHTML = `
+          <div class="py-10 text-center">
+            <p class="text-xs font-medium text-slate-400">Nenhuma rolagem encontrada para este filtro.</p>
+          </div>
+        `;
+        if (state.currentRole === 'gm') {
+          evaluatePendingAttackRolls(sorted);
+          evaluatePendingDamageRolls(sorted);
+        }
+        return;
+      }
+
+      container.innerHTML = visibleRolls.map((r) => {
         const attackMeta = getAttackOutcomeMeta(r);
         const damageMeta = getDamageOutcomeMeta(r);
         const gmAcNote = getGmPrivateAcNote(r);
@@ -4132,9 +4314,8 @@
         return `
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p class="text-base sm:text-lg font-bold text-slate-100 truncate">${escapeHtml(enc.name)}</p>
-        <!-- Lista de monstros privados do Mestre -->
-        <div id="gm-monsters-list" class="grid grid-cols-1 gap-3 max-h-[460px] overflow-y-auto p-1"></div>
-      </div>
+            ${condBadge}
+          </div>
         `;
       }).join('');
 
@@ -4589,6 +4770,101 @@
     }
 
     // =========================================================================
+    // CHAT DA MESA EM TEMPO REAL
+    // =========================================================================
+    function getRoleLabelPt(role) {
+      if (role === 'gm') return 'Mestre';
+      if (role === 'spectator') return 'Espectador';
+      if (role === 'monster') return 'Monstro';
+      return 'Jogador';
+    }
+
+    function getChatRoleBadgeClass(role) {
+      if (role === 'gm') return 'text-amber-300';
+      if (role === 'spectator') return 'text-sky-300';
+      if (role === 'monster') return 'text-rose-300';
+      return 'text-red-300';
+    }
+
+    function renderChatMessages(messages) {
+      const container = el('chat-messages-list');
+      const countBadge = el('chat-count-badge');
+      if (!container) return;
+
+      const sorted = [...(messages || [])].sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+      state.latestMessages = sorted;
+      if (countBadge) countBadge.textContent = String(sorted.length);
+
+      if (sorted.length === 0) {
+        container.innerHTML = `
+          <div id="chat-empty" class="py-12 text-center">
+            <p class="text-xs font-medium text-slate-400">Nenhuma mensagem ainda.</p>
+            <p class="text-[11px] text-slate-600 mt-1">Mande a primeira mensagem para a mesa!</p>
+          </div>
+        `;
+        return;
+      }
+
+      const nearBottom = (container.scrollHeight - container.scrollTop - container.clientHeight) < 80;
+
+      container.innerHTML = sorted.map((m) => {
+        const isMe = m.playerId === state.user?.uid;
+        const roleLabel = getRoleLabelPt(m.role);
+        const roleClass = getChatRoleBadgeClass(m.role);
+        const boxClass = isMe
+          ? 'border-indigo-500/35 bg-indigo-950/25'
+          : 'border-slate-800/90 bg-obsidian/70';
+
+        return `
+          <div class="animate-feed-in rounded-xl border ${boxClass} px-3.5 py-2.5 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0 flex-wrap">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0 ring-1 ring-white/20" style="background-color: ${escapeHtml(m.playerColor || DEFAULT_PLAYER_COLOR)}"></span>
+                <span class="text-xs font-bold text-slate-100 truncate">${escapeHtml(m.playerName || 'Jogador')}</span>
+                <span class="text-[11px] text-slate-500 font-bold">/</span>
+                <span class="text-[11px] font-semibold ${roleClass}">${escapeHtml(roleLabel)}</span>
+              </div>
+              <span class="text-[10px] text-slate-500 font-mono shrink-0">${formatTime(m.createdAt)}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-200 whitespace-pre-wrap break-words leading-relaxed">${escapeHtml(m.text || '')}</p>
+          </div>
+        `;
+      }).join('');
+
+      if (nearBottom || sorted[sorted.length - 1]?.playerId === state.user?.uid) {
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+
+    async function sendChatMessage(rawText) {
+      if (!state.roomCode || !state.user || !db) return;
+      const text = String(rawText || '').trim();
+      if (!text) return;
+
+      const btn = el('btn-send-chat');
+      const input = el('input-chat-message');
+      if (btn) btn.disabled = true;
+
+      try {
+        await addDoc(messagesColRef(state.roomCode), {
+          text: text.slice(0, 300),
+          playerId: state.user.uid,
+          playerName: state.playerName || 'Jogador',
+          playerColor: state.selectedColor || DEFAULT_PLAYER_COLOR,
+          role: state.currentRole || 'player',
+          createdAt: Date.now()
+        });
+        if (input) input.value = '';
+      } catch (err) {
+        console.error('Erro ao enviar mensagem no chat:', err);
+        showToast('Não foi possível enviar a mensagem. Verifique as regras do Firestore.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+        input?.focus();
+      }
+    }
+
+    // =========================================================================
     // OPERAÇÕES DE SALA NO FIRESTORE (COM TRANSAÇÕES ATÔMICAS PARA MESTRE)
     // =========================================================================
     function roomDocRef(code) {
@@ -4599,6 +4875,9 @@
     }
     function rollsColRef(code) {
       return collection(db, 'artifacts', appId, 'public', 'data', `room_${code}_rolls`);
+    }
+    function messagesColRef(code) {
+      return collection(db, 'artifacts', appId, 'public', 'data', `room_${code}_messages`);
     }
 
     // Verifica em tempo real no lobby se o código digitado já tem um Mestre ativo
@@ -4901,6 +5180,12 @@
         state.unsubscribeRolls();
         state.unsubscribeRolls = null;
       }
+      if (state.unsubscribeChat) {
+        state.unsubscribeChat();
+        state.unsubscribeChat = null;
+      }
+      state.latestMessages = [];
+      renderChatMessages([]);
 
       state.roomCode = code;
       state.currentRole = role;
@@ -4928,13 +5213,14 @@
       state.showEncounterCondition = true;
       state.monstersLoaded = false;
 
-      resetMainResultCard();
-      renderMonsterPanelVisibility();
-      renderMonstersList();
-      renderPlayerEncounterCard();
-      renderSpectatorUI();
       renderTargetSelector();
       applyRoomTheme(isNewRoom ? state.selectedLobbySystem : 'default');
+      renderRoomSystemUI();
+      setHistoryDrawerOpen(false);
+      state.unreadHistoryCount = 0;
+      state.historyFilter = 'all';
+      renderHistoryFilters();
+      updateHistoryDrawerBadge();
       renderRoomSystemUI();
 
       // Garante presença do jogador com papel definido
@@ -5035,6 +5321,19 @@
         (err) => {
           console.error('Erro no listener de rolagens:', err);
           showToast('Falha ao sincronizar histórico de rolagens.', 'error');
+        }
+      );
+
+      // Listener de mensagens do chat
+      state.unsubscribeChat = onSnapshot(
+        messagesColRef(code),
+        (snap) => {
+          const msgs = [];
+          snap.forEach((d) => msgs.push({ id: d.id, ...d.data() }));
+          renderChatMessages(msgs);
+        },
+        (err) => {
+          console.error('Erro no listener do chat:', err);
         }
       );
 
@@ -5140,6 +5439,10 @@
       renderPlayerEncounterCard();
       renderSpectatorUI();
       renderTargetSelector();
+      setHistoryDrawerOpen(false);
+      state.unreadHistoryCount = 0;
+      state.historyFilter = 'all';
+      updateHistoryDrawerBadge();
       resetMainResultCard();
       el('header-room-controls').classList.add('hidden');
       el('view-room').classList.add('hidden');
@@ -5492,6 +5795,30 @@
       updateRollButtonText();
       updateRollLimitUI();
       renderMonsterPanelVisibility();
+
+      // Gaveta lateral retrátil do histórico e filtros
+      el('btn-open-history-drawer')?.addEventListener('click', () => setHistoryDrawerOpen(true));
+      el('btn-close-history-drawer')?.addEventListener('click', () => setHistoryDrawerOpen(false));
+      el('history-drawer-backdrop')?.addEventListener('click', () => setHistoryDrawerOpen(false));
+
+      // Envio de mensagem no Chat da Mesa
+      el('form-chat')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendChatMessage(el('input-chat-message')?.value || '');
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && state.historyDrawerOpen) {
+          setHistoryDrawerOpen(false);
+        }
+      });
+      document.querySelectorAll('.history-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.historyFilter = btn.dataset.historyFilter || 'all';
+          renderHistoryFilters();
+          renderHistory(state.latestRolls);
+        });
+      });
 
       // Confirmação inline para limpar histórico
       el('btn-clear-history').addEventListener('click', () => {
